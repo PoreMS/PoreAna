@@ -118,9 +118,19 @@ shape has not been implemented, the PoreMS *Shape* module can be used for
 determining the normal vectors
 
 ```python
-shape = pms.Cylinder({"centroid": centroid, "central": [0, 0, 1], "length": length, "diameter": diameter})
-def normal_in(pos): return shape.normal(pos)
-def normal_ex(pos): return [0, 0, -1] if pos[2] < centroid[2] else [0, 0, 1]
+shape = pms.Cylinder(
+    {"centroid": centroid, "central": [0, 0, 1], "length": length, "diameter": diameter}
+)
+
+
+def normal_in(pos):
+    return shape.normal(pos)
+
+
+def normal_ex(pos):
+    return [0, 0, -1] if pos[2] < centroid[2] else [0, 0, 1]
+
+
 normals = {"in": normal_in, "ex": normal_ex}
 
 sample.init_angle("output/angle.obj", [0, 3], normals=normals)

@@ -13,7 +13,7 @@ import matplotlib.pyplot as plt
 mol = pms.Molecule("benzene", "BEN", inp="data/benzene.gro")
 
 # Set step length
-len_steps = [1,2,5,10,20,30,40]
+len_steps = [1, 2, 5, 10, 20, 30, 40]
 
 # Set frame length
 len_frame = 2e-12
@@ -30,7 +30,14 @@ With the sampling obj-file the transition matrix can be plotted
 
 ```python
 # Set kwargs for the heatmap
-kwargs = {"vmin":0,"vmax":0.5, "xticklabels":30, "yticklabels":30, "cbar":True, "square":False}
+kwargs = {
+    "vmin": 0,
+    "vmax": 0.5,
+    "xticklabels": 30,
+    "yticklabels": 30,
+    "cbar": True,
+    "square": False,
+}
 
 # Plot transition matrix for a step length of 10
 pa.diffusion.mc_trans_mat("output/diff_mc_cyl_s.obj", 10, kwargs)
@@ -49,7 +56,14 @@ After sampling, a model has to set and the MC Alogirthm started
 model = pa.CosineModel("output/diff_mc_cyl_s.obj", 6, 10)
 
 # Do the MC Algorithm
-pa.MC().run(model,"output/diff_mc.obj", nmc_eq=5000, nmc=5000, is_print=False, is_parallel=False)
+pa.MC().run(
+    model,
+    "output/diff_mc.obj",
+    nmc_eq=5000,
+    nmc=5000,
+    is_print=False,
+    is_parallel=False,
+)
 ```
 
 ```text
@@ -62,7 +76,7 @@ The results of the MC Alogrithm the diffusion can be calculated
 
 ```python
 # Print the results for the normal diffusion
-diff,diff_mean,diff_table = pa.diffusion.mc_fit("output/diff_mc.obj")
+diff, diff_mean, diff_table = pa.diffusion.mc_fit("output/diff_mc.obj")
 ```
 
 ```text

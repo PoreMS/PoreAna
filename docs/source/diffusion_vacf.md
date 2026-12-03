@@ -24,7 +24,7 @@ step is not required.
 mol = pms.Molecule(inp="tip4p2005.gro")
 
 # Set mass
-mol.set_masses([15.999,1.00784,1.00784,0])
+mol.set_masses([15.999, 1.00784, 1.00784, 0])
 ```
 
 ## VACF Inputs
@@ -33,10 +33,10 @@ Specifiy VACF inputs for the sampling
 
 ```python
 # Inputs for sampling
-len_corr = 15e-12           # Correlation time of the molecule in seconds
-new_time_o = 1e-13          # New time origin in seconds
-sample_st = 20              # sample rate of frames
-len_fr = 1e-15              # time between two frames in seconds
+len_corr = 15e-12  # Correlation time of the molecule in seconds
+new_time_o = 1e-13  # New time origin in seconds
+sample_st = 20  # sample rate of frames
+len_fr = 1e-15  # time between two frames in seconds
 ```
 
 ## Sample the VACF for the trajectory
@@ -46,8 +46,18 @@ vacf diffusion routine. In this example the density is sampled along the
 z-axis (direction = 2) of the simulation box.
 
 ```python
-sample = pa.Sample("pore.yml", "traj_SOL.trr", mol, masses = [15.999,1.00784,1.00784,0])
-sample.init_diffusion_vacf("diff_vacf.obj", len_correration=len_corr, new_time_origin=new_time_o, sample_step=sample_st, len_frame=len_fr, bin_num=32, direction=2)
+sample = pa.Sample(
+    "pore.yml", "traj_SOL.trr", mol, masses=[15.999, 1.00784, 1.00784, 0]
+)
+sample.init_diffusion_vacf(
+    "diff_vacf.obj",
+    len_correration=len_corr,
+    new_time_origin=new_time_o,
+    sample_step=sample_st,
+    len_frame=len_fr,
+    bin_num=32,
+    direction=2,
+)
 sample.sample(is_parallel=False)
 ```
 
@@ -57,8 +67,18 @@ The VACF is used to sample the diffusion inside a pore in radial, axial
 and tangial direction (direction = "radial").
 
 ```python
-sample = pa.Sample("pore.yml", "traj_SOL.trr", mol, masses = [15.999,1.00784,1.00784,0])
-sample.init_diffusion_vacf("diff_vacf_radial.obj", len_correration=len_corr, new_time_origin=new_time_o, sample_step=sample_st, len_frame=len_fr, bin_num=32, direction="radial")
+sample = pa.Sample(
+    "pore.yml", "traj_SOL.trr", mol, masses=[15.999, 1.00784, 1.00784, 0]
+)
+sample.init_diffusion_vacf(
+    "diff_vacf_radial.obj",
+    len_correration=len_corr,
+    new_time_origin=new_time_o,
+    sample_step=sample_st,
+    len_frame=len_fr,
+    bin_num=32,
+    direction="radial",
+)
 sample.sample(is_parallel=False)
 ```
 
@@ -70,14 +90,16 @@ With the sampling obj-file the integrated velocity correlation for every
 bin in the simulation box can be displayed.
 
 ```python
-fig, ax = plt.subplots(figsize=(30,9))
-ax1 = plt.subplot(1,2,1)
+fig, ax = plt.subplots(figsize=(30, 9))
+ax1 = plt.subplot(1, 2, 1)
 plt.title("Box sampling")
-pa.diffusion.plot_correlation_per_bin("diff_vacf.obj", plot_axis = ax1, direction= "z")
-ax2 = plt.subplot(1,2,2)
+pa.diffusion.plot_correlation_per_bin("diff_vacf.obj", plot_axis=ax1, direction="z")
+ax2 = plt.subplot(1, 2, 2)
 plt.title("Pore sampling")
-pa.diffusion.plot_correlation_per_bin("diff_vacf_radial.obj", plot_axis = ax2, pore_id = "shape_00", direction = "a")
-plt.xlim([0,2])
+pa.diffusion.plot_correlation_per_bin(
+    "diff_vacf_radial.obj", plot_axis=ax2, pore_id="shape_00", direction="a"
+)
+plt.xlim([0, 2])
 plt.tight_layout()
 plt.savefig("integration_vacf.svg")
 ```
@@ -99,14 +121,27 @@ The following function can use to show the diffusion profile over the
 simulation box
 
 ```python
-fig, ax = plt.subplots(figsize=(30,9))
-ax1 = plt.subplot(1,2,1)
+fig, ax = plt.subplots(figsize=(30, 9))
+ax1 = plt.subplot(1, 2, 1)
 plt.title("Box sampling")
-diffusion_profile, diffusion_mean = pa.diffusion.diffusion_per_bin("diff_vacf.obj", plot_selection="xyz", plot_axis= ax1, combine_bins=4, mean_over_time=10e-12)
+diffusion_profile, diffusion_mean = pa.diffusion.diffusion_per_bin(
+    "diff_vacf.obj",
+    plot_selection="xyz",
+    plot_axis=ax1,
+    combine_bins=4,
+    mean_over_time=10e-12,
+)
 plt.legend()
-ax2 = plt.subplot(1,2,2)
+ax2 = plt.subplot(1, 2, 2)
 plt.title("Pore sampling")
-diffusion_profile, diffusion_mean = pa.diffusion.diffusion_per_bin("diff_vacf_radial.obj", plot_selection="rat", pore_id = "shape_00", plot_axis= ax2, combine_bins=6, mean_over_time=10e-12)
+diffusion_profile, diffusion_mean = pa.diffusion.diffusion_per_bin(
+    "diff_vacf_radial.obj",
+    plot_selection="rat",
+    pore_id="shape_00",
+    plot_axis=ax2,
+    combine_bins=6,
+    mean_over_time=10e-12,
+)
 plt.legend()
 plt.tight_layout()
 plt.savefig("diff_profile_vacf.svg")
@@ -129,15 +164,21 @@ Mean over last 500 steps.
 
 ```python
 # Using the diffusion profile in z-directions
-diffusion_profile, diffusion_mean_res = pa.diffusion.diffusion_per_bin("diff_vacf.obj", section = [0,5], combine_bins=8, mean_over_time=10e-12)
-diffusion_profile, diffusion_mean_pore = pa.diffusion.diffusion_per_bin("diff_vacf.obj", section = [5,15], combine_bins=4, mean_over_time=10e-12)
+diffusion_profile, diffusion_mean_res = pa.diffusion.diffusion_per_bin(
+    "diff_vacf.obj", section=[0, 5], combine_bins=8, mean_over_time=10e-12
+)
+diffusion_profile, diffusion_mean_pore = pa.diffusion.diffusion_per_bin(
+    "diff_vacf.obj", section=[5, 15], combine_bins=4, mean_over_time=10e-12
+)
 print("Box Sampling")
 print("\nReservoir diffusion : ", diffusion_mean_res[2], "m²/s")
 print("Pore diffusion : ", diffusion_mean_pore[2], "m²/s")
-print("Reservoir/Pore ratio : ", diffusion_mean_res[2]/diffusion_mean_pore[2])
+print("Reservoir/Pore ratio : ", diffusion_mean_res[2] / diffusion_mean_pore[2])
 
 # Using the diffusion profile in the pore
-diffusion_profile, diffusion_rad_pore = pa.diffusion.diffusion_per_bin("diff_vacf_radial.obj",pore_id = "shape_00", combine_bins=4, mean_over_time=10e-12)
+diffusion_profile, diffusion_rad_pore = pa.diffusion.diffusion_per_bin(
+    "diff_vacf_radial.obj", pore_id="shape_00", combine_bins=4, mean_over_time=10e-12
+)
 print("Pore Sampling")
 print("Pore diffusion (axial) : ", diffusion_rad_pore[2], "m²/s")
 print("Pore diffusion (radial) : ", diffusion_rad_pore[0], "m²/s")
