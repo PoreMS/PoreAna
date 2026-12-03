@@ -41,7 +41,6 @@ def mc_model(link, print_con=False):
     frame_num = model["num_frame"]
     nD = model["nD"]
     nF = model["nF"]
-    nDrad = model["nDrad"]
     d = model["guess"]
     model_string = model["model"]
     pbc = model["pbc"]
@@ -64,7 +63,6 @@ def mc_model(link, print_con=False):
         str(int(frame_num)),
         str(int(nD)),
         str(int(nF)),
-        str(int(nDrad)),
         model_string,
         str("%.2e" % (d * 10 ** (-6))),
         system,
@@ -80,7 +78,6 @@ def mc_model(link, print_con=False):
             "frame number",
             "nD",
             "nF",
-            "nDrad",
             "model",
             "guess diffusion (m2/s-1)",
             "system",

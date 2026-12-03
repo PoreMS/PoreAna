@@ -152,7 +152,6 @@ class MC:
             "model": model._model,
             "nD": model._n_diff,
             "nF": model._n_df,
-            "nDrad": model._n_diff_radial,
             "guess": model._d0,
             "pbc": model._pbc,
             "num_frame": model._frame_num,

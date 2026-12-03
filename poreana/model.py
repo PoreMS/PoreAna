@@ -313,14 +313,9 @@ class CosineModel(Model):
             np.cos(2 * k * np.pi * (x + 0.5) / self._bin_num) / (k + 1)
             for k in range(self._n_df)
         ]  # basis for the free energy profile
-        basis_diff_radial = [
-            np.cos(2 * k * np.pi * (x + 0.5) / self._bin_num) / (k + 1)
-            for k in range(self._n_diff_radial)
-        ]  # basis for the radial energy profile
 
         # Transpose basis (is now a bin_num x ncos Matrix)
         self._df_basis = np.array(basis_df).transpose()
-        self._diff_radial_basis = np.array(basis_diff_radial).transpose()
 
     def _create_basis_border(self):
         """This function creates the basis part in every bin of the Fourier
@@ -381,8 +376,6 @@ class StepModel(Model):
         Number of the Fourier coefficients for the diffusion profile
     n_df : integer, optional
         Number of the Fourier coefficients for the free energy profile
-    n_diff_radial : integer, optional
-        Number of the Fourier coefficients for the radial diffusion profile
     d0 : double, optional
         Initial guess of diffusion coefficient :math:`\\left( 10^{-9}
         \\frac{m^2}{s}\\right)`
@@ -391,7 +384,7 @@ class StepModel(Model):
     """
 
     def __init__(
-        self, data_link, n_diff=6, n_df=10, n_diff_radial=6, d0=1, is_print=False
+        self, data_link, n_diff=6, n_df=10, d0=1, is_print=False
     ):
 
         # Inherit the variables from Model class
@@ -401,7 +394,6 @@ class StepModel(Model):
 
         self._n_diff = n_diff
         self._n_df = n_df
-        self._n_diff_radial = n_diff_radial
         self._print_output = is_print
         self._d0 = d0 * (10**9) / (10**12)
 
