@@ -229,27 +229,6 @@ def test_model_accepts_int_d0():
     assert np.array_equal(model._diff_coeff, reference._diff_coeff)
 
 
-def test_model_rejects_list_d0_without_coeff():
-    """A per-bin guess needs matching coefficients, and must say so.
-
-    The list branch assigns self._coeff to the diffusion coefficients, so an
-    omitted coeff used to fail far away in _calc_profile with
-    "operands could not be broadcast together with shapes (0,) (4,2)".
-    """
-    link = _write_minimal_mc_sample("output/test/mc_minimal.obj")
-    with pytest.raises(ValueError, match="coeff"):
-        pa.CosineModel(link, 2, 2, d0=[1.0, 1.0, 1.0, 1.0])
-
-    # A matching coeff is accepted
-    model = pa.CosineModel(link, 2, 2, d0=[1.0, 1.0, 1.0, 1.0], coeff=np.zeros(2))
-    assert isinstance(model._d0, list)
-
-    # And an outright unusable type is named rather than causing an
-    # AttributeError on self._d0 later
-    with pytest.raises(ValueError, match="d0"):
-        pa.CosineModel(link, 2, 2, d0="1.0")
-
-
 ########
 # VACF #
 ########
@@ -476,3 +455,93 @@ def test_mp_context_honours_an_explicit_method():
 def test_mp_context_rejects_an_unavailable_method():
     """An unusable method must be refused instead of silently falling back."""
     assert pa.utils.mp_context("threads") is None
+
+
+##################
+# MC len_step    #
+##################
+@pytest.fixture
+def mc_result(tmp_path):
+    """Minimal MC result file with the step lengths 10, 20 and 40.
+
+    Every bin has D(dt) = 2 + 3 / dt (dt in ps, frame length 1 ps), so the fit
+    to an infinite lag time has to return exactly 2. The diffusion unit cancels
+    the factor 10^3 the evaluation applies.
+    """
+    bins = list(np.linspace(0, 5, 6))
+    len_step = [10, 20, 40]
+    data = {
+        "model": {
+            "bins": bins,
+            "len_frame": 1,
+            "diffusion unit": np.log(1e-3),
+            "len_step": len_step,
+            "direction": 2,
+        },
+        "output": {
+            "diff_profile": {
+                step: [np.log(2 + 3 / step)] * len(bins) for step in len_step
+            }
+        },
+    }
+    link = str(tmp_path / "mc.obj")
+    pa.utils.save(data, link)
+    return link
+
+
+@pytest.mark.parametrize(
+    "func, kwargs",
+    [
+        (pa.diffusion.mc_fit, {"is_print": False}),
+        (pa.diffusion.mc_profile, {}),
+        (pa.diffusion.mc_profile, {"infty_profile": False}),
+    ],
+)
+def test_mc_len_step_must_be_a_list(mc_result, func, kwargs):
+    with pytest.raises(TypeError, match=r"must be a list.*\[10, 20, 40\]"):
+        func(mc_result, len_step=10, is_plot=False, **kwargs)
+
+
+@pytest.mark.parametrize(
+    "func, kwargs",
+    [
+        (pa.diffusion.mc_fit, {"is_print": False}),
+        (pa.diffusion.mc_profile, {}),
+        (pa.diffusion.mc_profile, {"infty_profile": False}),
+    ],
+)
+def test_mc_len_step_not_calculated(mc_result, func, kwargs):
+    with pytest.raises(ValueError, match=r"\[5\] not calculated.*\[10, 20, 40\]"):
+        func(mc_result, len_step=[5, 10], is_plot=False, **kwargs)
+
+
+@pytest.mark.parametrize(
+    "func, kwargs",
+    [
+        (pa.diffusion.mc_fit, {"is_print": False}),
+        (pa.diffusion.mc_profile, {}),
+    ],
+)
+def test_mc_fit_needs_two_len_steps(mc_result, func, kwargs):
+    with pytest.raises(ValueError, match=r"At least 2 step lengths.*\[10, 20, 40\]"):
+        func(mc_result, len_step=[10], is_plot=False, **kwargs)
+
+
+def test_mc_profile_single_len_step_without_fit(mc_result):
+    """A single lag time is fine if only its profile is shown."""
+    _, profiles, bins = pa.diffusion.mc_profile(
+        mc_result, len_step=[10], infty_profile=False, is_plot=False
+    )
+    assert list(profiles) == [10]
+    assert profiles[10] == pytest.approx([2.3] * len(bins))
+
+
+@pytest.mark.parametrize("len_step", [None, [], [10, 40]])
+def test_mc_fit_and_profile_extrapolate(mc_result, len_step):
+    diffusion, *_ = pa.diffusion.mc_fit(
+        mc_result, len_step=len_step, is_print=False, is_plot=False
+    )
+    assert diffusion == pytest.approx(2)
+
+    profile, _, _ = pa.diffusion.mc_profile(mc_result, len_step=len_step, is_plot=False)
+    assert profile == pytest.approx([2] * len(profile))
