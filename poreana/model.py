@@ -171,18 +171,13 @@ class CosineModel(Model):
         **n_diff**. Only used, and then required, if **d0** is a list
     """
 
-    def __init__(
-        self, data_link, n_diff=6, n_df=10, d0=1.0, is_print=False, coeff=None
-    ):
+    def __init__(self, data_link, n_diff=6, n_df=10, d0=1.0, is_print=False):
 
         # Inherit the variables from Model class
-        if coeff is None:
-            coeff = []
         super().__init__(data_link)
 
         # Set the model type
         self._model = "CosineModel"
-        self._coeff = coeff
         self._n_df = n_df
         self._n_diff = n_diff
         self._print_output = is_print
@@ -383,9 +378,7 @@ class StepModel(Model):
         True to print output
     """
 
-    def __init__(
-        self, data_link, n_diff=6, n_df=10, d0=1, is_print=False
-    ):
+    def __init__(self, data_link, n_diff=6, n_df=10, d0=1, is_print=False):
 
         # Inherit the variables from Model class
         super().__init__(data_link)
@@ -395,7 +388,21 @@ class StepModel(Model):
         self._n_diff = n_diff
         self._n_df = n_df
         self._print_output = is_print
-        self._d0 = d0 * (10**9) / (10**12)
+        if isinstance(d0, (int, float, np.number)):
+            self._d0 = float(d0) * (10**9) / (10**12)  # guess init profile [A^2/ps]
+        elif isinstance(d0, list):
+            if len(d0) != self._bin_num:
+                raise ValueError(
+                    "A list of initial guesses for d0 has to be same length as number "
+                    "of bins."
+                )
+            self._d0 = [float(d) * (10**9) / (10**12) for d in d0]
+        else:
+            raise ValueError(
+                "Unsupported type for d0: "
+                + type(d0).__name__
+                + ". Use a number, or a list of numbers."
+            )
 
         self._init_model()  # Initial model
         self._init_profiles()  # Initial Profiles
