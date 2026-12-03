@@ -4,17 +4,17 @@
 """Here popular basic methods are noted."""
 ################################################################################
 
-
-import os
-import time
-import yaml
-import pickle
 import datetime
+import multiprocessing as mp
+import os
+import pickle
+import time
+
 import numpy as np
 import pandas as pd
-import multiprocessing as mp
-import poreana as pa
+import yaml
 
+import poreana as pa
 
 # The libyaml based loader and dumper are several times faster on the large
 # profile lists of an MC result, but PyYAML only ships them when it was built
@@ -74,13 +74,18 @@ def mp_context(start_method=None):
     """
     # Platform default
     if start_method is None:
-        start_method = "spawn" if os.name=="nt" else "forkserver"
+        start_method = "spawn" if os.name == "nt" else "forkserver"
 
     # Reject a method this platform does not provide
     if start_method not in mp.get_all_start_methods():
-        methods = ", ".join(["'"+method+"'" for method in mp.get_all_start_methods()])
-        print("Wrong start method input. Possible inputs are "+methods
-              +", and None for the platform default.")
+        methods = ", ".join(
+            ["'" + method + "'" for method in mp.get_all_start_methods()]
+        )
+        print(
+            "Wrong start method input. Possible inputs are "
+            + methods
+            + ", and None for the platform default."
+        )
         return None
 
     context = mp.get_context(start_method)
@@ -88,7 +93,7 @@ def mp_context(start_method=None):
     # Import the package in the fork server instead of in every worker, which
     # the workers then inherit. Without this each worker pays for pulling in
     # numpy, scipy, porems and chemfiles on its own.
-    if start_method=="forkserver":
+    if start_method == "forkserver":
         context.set_forkserver_preload(["poreana"])
 
     return context
@@ -151,10 +156,10 @@ def toc(t, message="", is_print=True):
     if message:
         message += " - runtime = "
 
-    t_diff = time.time()-t
+    t_diff = time.time() - t
 
     if is_print:
-        print(message+"%6.3f" % t_diff+" s")
+        print(message + f"{t_diff:6.3f}" + " s")
 
     return t_diff
 
@@ -203,11 +208,11 @@ def save(obj, link):
         Specific link to save object
     """
     # Yaml file
-    if link.split(".")[-1]=="yml":
+    if link.split(".")[-1] == "yml":
         with open(link, "w") as file_out:
             file_out.write(yaml.dump(_to_python(obj), Dumper=_SafeDumper))
     else:
-        if link.split(".")[-1]!="obj":
+        if link.split(".")[-1] != "obj":
             print("Wrong data type")
             return
 
@@ -232,21 +237,26 @@ def load(link, file_type=""):
         Loaded object
     """
     # YAML file
-    if file_type=="yml" or (not file_type and link.split(".")[-1]=="yml"):
-        with open(link, "r") as file_in:
+    if file_type == "yml" or (not file_type and link.split(".")[-1] == "yml"):
+        with open(link) as file_in:
             try:
                 return yaml.load(file_in, Loader=_SafeLoader)
             # Files written before PoreAna 0.3.0 carry python object tags
             except yaml.YAMLError:
-                print("Reading "+link+" with yaml's unsafe loader, it was written before PoreAna 0.3.0. Save it again to get a plain yaml file.")
+                print(
+                    "Reading "
+                    + link
+                    + " with yaml's unsafe loader, it was written before PoreAna "
+                    "0.3.0. Save it again to get a plain yaml file."
+                )
                 file_in.seek(0)
                 return yaml.load(file_in, Loader=yaml.UnsafeLoader)
 
     else:
-        if link.split(".")[-1]!="obj":
+        if link.split(".")[-1] != "obj":
             print("Wrong data type")
             return
-        with open(link, 'rb') as f:
+        with open(link, "rb") as f:
             return pickle.load(f)
 
 
@@ -268,20 +278,24 @@ def _pore_table(pore):
         Data frame of the pore system properties
     """
     # Read data of the first pore shape
-    shape_id = next(key for key in pore if key[:5]=="shape")
+    shape_id = next(key for key in pore if key[:5] == "shape")
     box = pore["box"]["dimensions"]
     res = float(pore["box"]["res"])
     diam = float(pore[shape_id]["diam"])
     type = pore[shape_id]["type"]
 
     # Set panda table for pore properties
-    data_system = [[["%.2f" % i for i in box]],[diam],[res],[type]]
-    df_system = pd.DataFrame(data_system, index=list(["Box dimension (nm)","Pore diameter (nm)","reservoir (nm)", "type"]),columns=list(["Value"]))
+    data_system = [[[f"{i:.2f}" for i in box]], [diam], [res], [type]]
+    df_system = pd.DataFrame(
+        data_system,
+        index=["Box dimension (nm)", "Pore diameter (nm)", "reservoir (nm)", "type"],
+        columns=["Value"],
+    )
 
-    return df_system.rename_axis('# Identifier', axis=1)
+    return df_system.rename_axis("# Identifier", axis=1)
 
 
-def file_to_text(link, link_output, link_dens=[]):
+def file_to_text(link, link_output, link_dens=None):
     """This function converts an output directory in txt file. For the bin diffusion
     result text file the density sampling file is additionally necessary.
 
@@ -297,6 +311,8 @@ def file_to_text(link, link_output, link_dens=[]):
     """
 
     # Load data
+    if link_dens is None:
+        link_dens = []
     data = load(link)
 
     ###############################
@@ -304,7 +320,10 @@ def file_to_text(link, link_output, link_dens=[]):
     ###############################
     if data["type"] == "gyr_bin":
         if not link_dens:
-            print("Gyration calculation needs a density sampling file. Check documentation and set a link_dens.")
+            print(
+                "Gyration calculation needs a density sampling file. Check "
+                "documentation and set a link_dens."
+            )
             return
 
         # If pore system
@@ -314,19 +333,30 @@ def file_to_text(link, link_output, link_dens=[]):
         elif "box" in data:
             box_group = data["box"]
             box = box_group["length"]
-            data_box = [[["%.2f" % i for i in box]]]
-            df_system = pd.DataFrame(data_box, index=list(["Box dimension (nm)"]), columns=list(["Value"]))
-            df_system = df_system.rename_axis('# Identifier', axis=1)
+            data_box = [[[f"{i:.2f}" for i in box]]]
+            df_system = pd.DataFrame(
+                data_box, index=["Box dimension (nm)"], columns=["Value"]
+            )
+            df_system = df_system.rename_axis("# Identifier", axis=1)
 
         # Set pandas table for input
-        data = [[data["inp"]["bin_num"]],[data["inp"]["entry"]],[data["inp"]["num_frame"]], [data["inp"]["mass"]]]
-        df_inputs = pd.DataFrame(data,index = list(["Bin number","Entry","Frame number", "Mass"]), columns=list(["Value"]))
-        df_inputs = df_inputs.rename_axis('# Identifier', axis=1)
+        data = [
+            [data["inp"]["bin_num"]],
+            [data["inp"]["entry"]],
+            [data["inp"]["num_frame"]],
+            [data["inp"]["mass"]],
+        ]
+        df_inputs = pd.DataFrame(
+            data,
+            index=["Bin number", "Entry", "Frame number", "Mass"],
+            columns=["Value"],
+        )
+        df_inputs = df_inputs.rename_axis("# Identifier", axis=1)
 
         # Calculate gyration and set pandas table
         gyr_in = pa.gyration.bins_plot(link, link_dens, intent="ex")
         gyr_pd = pd.DataFrame(gyr_in, index=(["gyration"]))
-        gyr_pd = gyr_pd.rename_axis('# Identifier', axis=1)
+        gyr_pd = gyr_pd.rename_axis("# Identifier", axis=1)
 
         # Convert pandas table to string
         df_inputs_string = df_inputs.to_string(header=True, index=True)
@@ -334,11 +364,20 @@ def file_to_text(link, link_output, link_dens=[]):
         gyr_pd_string = gyr_pd.to_string(header=True, index=True)
 
         # Write file
-        with open(link_output, 'w') as file:
+        with open(link_output, "w") as file:
             # Write file header
-            file.write("# This file was created " + str(datetime.datetime.now().strftime("%d/%m/%Y %H:%M:%S")) + "\n")
+            file.write(
+                "# This file was created "
+                + str(datetime.datetime.now().strftime("%d/%m/%Y %H:%M:%S"))
+                + "\n"
+            )
             file.write("# Analysis created using  PoreAna\n")
-            file.write("# Object file : " + os.path.dirname(os.path.abspath(__file__)) + link + "\n\n")
+            file.write(
+                "# Object file : "
+                + os.path.dirname(os.path.abspath(__file__))
+                + link
+                + "\n\n"
+            )
 
             # Write System table
             file.write("[System]\n")
@@ -354,7 +393,6 @@ def file_to_text(link, link_output, link_dens=[]):
         # Close file
         file.close()
 
-
     ##########################
     # Bin Diffusion Function #
     ##########################
@@ -362,7 +400,10 @@ def file_to_text(link, link_output, link_dens=[]):
     elif data["type"] == "diff_bin":
         # Check inputs (for bin diffusion is density sample file necessary)
         if not link_dens:
-            print("Bin diffusion needs a density sampling file. Check documentation and set a link_dens.")
+            print(
+                "Bin diffusion needs a density sampling file. Check documentation and "
+                "set a link_dens."
+            )
             return
 
         # Calculate bin diffusion
@@ -375,15 +416,27 @@ def file_to_text(link, link_output, link_dens=[]):
             df_system = _pore_table(data["pore"])
 
         # Set pandas table for input
-        data_inp = [[data["inp"]["bin_num"]],[data["inp"]["entry"]],[data["inp"]["num_frame"]], [data["inp"]["mass"]], [bins["is_norm"]]]
-        df_inputs = pd.DataFrame(data_inp,index = list(["Bin number","Entry","Frame number", "Mass", "is_norm"]), columns=list(["Value"]))
-        df_inputs = df_inputs.rename_axis('# Identifier', axis=1)
+        data_inp = [
+            [data["inp"]["bin_num"]],
+            [data["inp"]["entry"]],
+            [data["inp"]["num_frame"]],
+            [data["inp"]["mass"]],
+            [bins["is_norm"]],
+        ]
+        df_inputs = pd.DataFrame(
+            data_inp,
+            index=["Bin number", "Entry", "Frame number", "Mass", "is_norm"],
+            columns=["Value"],
+        )
+        df_inputs = df_inputs.rename_axis("# Identifier", axis=1)
 
         # Set pandas table for bin diffusion profiles, one column pair per shape
         data = {}
         for i, pore_id in enumerate(sorted(bins["diff"].keys())):
-            data[("# " if not i else "")+"Width "+pore_id] = bins["width"][pore_id][1:]
-            data["D "+pore_id] = bins["diff"][pore_id]
+            data[("# " if not i else "") + "Width " + pore_id] = bins["width"][pore_id][
+                1:
+            ]
+            data["D " + pore_id] = bins["diff"][pore_id]
         df_data = pd.DataFrame(data)
 
         # Pandas table to string
@@ -392,11 +445,20 @@ def file_to_text(link, link_output, link_dens=[]):
         df_data_string = df_data.to_string(header=True, index=False)
 
         # Write file
-        with open(link_output, 'w') as file:
+        with open(link_output, "w") as file:
             # Write file header
-            file.write("# This file was created " + str(datetime.datetime.now().strftime("%d/%m/%Y %H:%M:%S")) + "\n")
+            file.write(
+                "# This file was created "
+                + str(datetime.datetime.now().strftime("%d/%m/%Y %H:%M:%S"))
+                + "\n"
+            )
             file.write("# Analysis created using  PoreAna\n")
-            file.write("# Object file : " + os.path.dirname(os.path.abspath(__file__)) + link + "\n")
+            file.write(
+                "# Object file : "
+                + os.path.dirname(os.path.abspath(__file__))
+                + link
+                + "\n"
+            )
             file.write("# Units\n")
             file.write("# Diffusion D(10^-9 m^2s^-1)\n\n")
 
@@ -411,7 +473,9 @@ def file_to_text(link, link_output, link_dens=[]):
             # Write diffusion coefficent
             file.write("\n\n[Diffusion]\n")
             for pore_id in sorted(mean.keys()):
-                file.write(pore_id + ": " + str("%.2f " % mean[pore_id]) + "* 10^-9 m^2s^-1\n")
+                file.write(
+                    pore_id + ": " + str(f"{mean[pore_id]:.2f} ") + "* 10^-9 m^2s^-1\n"
+                )
 
             # Write diffusion profile
             file.write("\n\n[Bin Diffusion Profiles]\n")
@@ -432,32 +496,63 @@ def file_to_text(link, link_output, link_dens=[]):
         elif "box" in data:
             box_group = data["box"]
             box = box_group["length"]
-            data_box = [[["%.2f" % i for i in box]]]
-            df_system = pd.DataFrame(data_box, index=list(["Box dimension (nm)"]), columns=list(["Value"]))
-            df_system = df_system.rename_axis('# Identifier', axis=1)
+            data_box = [[[f"{i:.2f}" for i in box]]]
+            df_system = pd.DataFrame(
+                data_box, index=["Box dimension (nm)"], columns=["Value"]
+            )
+            df_system = df_system.rename_axis("# Identifier", axis=1)
 
         # Set panda table for inputs
-        data_inp = [[data["inp"]["bin_num"]],[data["inp"]["entry"]],[data["inp"]["num_frame"]],[True if data["inp"]['remove_pore_from_res'] else False], [str("%.2f" % data["inp"]["mass"])]]
-        df_inputs = pd.DataFrame(data_inp,index = list(["Bin number","Entry","Frame number", "Remove pore from reservoir", "Mass"]), columns=list(["Value"]))
-        df_inputs = df_inputs.rename_axis('# Identifier', axis=1)
+        data_inp = [
+            [data["inp"]["bin_num"]],
+            [data["inp"]["entry"]],
+            [data["inp"]["num_frame"]],
+            [True if data["inp"]["remove_pore_from_res"] else False],
+            [str("{:.2f}".format(data["inp"]["mass"]))],
+        ]
+        df_inputs = pd.DataFrame(
+            data_inp,
+            index=[
+                "Bin number",
+                "Entry",
+                "Frame number",
+                "Remove pore from reservoir",
+                "Mass",
+            ],
+            columns=["Value"],
+        )
+        df_inputs = df_inputs.rename_axis("# Identifier", axis=1)
 
         # Calculated adsorption and set pandas table
         if "pore" in data:
             ads = pa.adsorption.calculate(link)
             df_ads = pd.DataFrame(ads)
-            df_ads = df_ads.rename_axis('# Identifier', axis=1)
+            df_ads = df_ads.rename_axis("# Identifier", axis=1)
 
         # Calculated density and set pandas table
         dens = pa.density.bins(link)
-        if  "pore" in data:
-            shape_ids = sorted(key for key in dens["mean"] if key[:5]=="shape")
-            data_mean = [[dens["mean"][pore_id]["in"], dens["dens"][pore_id]["in"]] for pore_id in shape_ids]
+        if "pore" in data:
+            shape_ids = sorted(key for key in dens["mean"] if key[:5] == "shape")
+            data_mean = [
+                [dens["mean"][pore_id]["in"], dens["dens"][pore_id]["in"]]
+                for pore_id in shape_ids
+            ]
             data_mean += [[dens["mean"]["ex"], dens["dens"]["ex"]]]
-            index_mean = ["Density inside "+pore_id for pore_id in shape_ids]+["Density outside pore"]
-            df_mean = pd.DataFrame(data_mean, index=index_mean, columns=list(["Density (#/nm^3)", "Density (kg/m^3)"]))
+            index_mean = ["Density inside " + pore_id for pore_id in shape_ids] + [
+                "Density outside pore"
+            ]
+            df_mean = pd.DataFrame(
+                data_mean,
+                index=index_mean,
+                columns=["Density (#/nm^3)", "Density (kg/m^3)"],
+            )
         else:
-            df_mean = pd.DataFrame([[dens["mean"]["ex"], dens["dens"]["ex"]]],index = list(["Density box"]), columns=list(["Density (#/nm^3)", "Density (kg/m^3)"]))
-        df_mean = df_mean.rename_axis('# Identifier', axis=1)
+            df_mean = pd.DataFrame(
+                [[dens["mean"]["ex"], dens["dens"]["ex"]]],
+                index=["Density box"],
+                columns=["Density (#/nm^3)", "Density (kg/m^3)"],
+            )
+        df_mean = df_mean.rename_axis("# Identifier", axis=1)
 
         # Set pandas table for density profile
         data_dens = {}
@@ -465,8 +560,12 @@ def file_to_text(link, link_output, link_dens=[]):
         data_dens["Density (Ex)"] = dens["num_dens"]["ex"]
         if "pore" in data:
             for pore_id in shape_ids:
-                data_dens["In width ("+pore_id+")"] = dens["sample"]["data"][pore_id]["in_width"][1:]
-                data_dens["Density (In, "+pore_id+")"] = dens["num_dens"][pore_id]["in"]
+                data_dens["In width (" + pore_id + ")"] = dens["sample"]["data"][
+                    pore_id
+                ]["in_width"][1:]
+                data_dens["Density (In, " + pore_id + ")"] = dens["num_dens"][pore_id][
+                    "in"
+                ]
         df_data = pd.DataFrame(data_dens)
 
         # Convert pandas table to string
@@ -478,11 +577,20 @@ def file_to_text(link, link_output, link_dens=[]):
         df_inputs_string = df_inputs.to_string(header=True, index=True)
 
         # Write file
-        with open(link_output, 'w') as file:
+        with open(link_output, "w") as file:
             # Write tables in file
-            file.write("# This file was created " + str(datetime.datetime.now().strftime("%d/%m/%Y %H:%M:%S")) + "\n")
+            file.write(
+                "# This file was created "
+                + str(datetime.datetime.now().strftime("%d/%m/%Y %H:%M:%S"))
+                + "\n"
+            )
             file.write("# Analysis created using  PoreAna\n")
-            file.write("# Object file : " + os.path.dirname(os.path.abspath(__file__)) + link + "\n\n")
+            file.write(
+                "# Object file : "
+                + os.path.dirname(os.path.abspath(__file__))
+                + link
+                + "\n\n"
+            )
 
             # Write system table
             file.write("[System]\n")
@@ -523,31 +631,33 @@ def file_to_text(link, link_output, link_dens=[]):
             t = data["model"]["len_frame"]
             box_group = data["box"]
             box = box_group["length"]
-            data = [[["%.2f" % i for i in box]]]
-            df_system = pd.DataFrame(data, index=list(["Box dimension (nm)"]), columns=list(["Value"]))
-            df_system = df_system.rename_axis('# Identifier', axis=1)
+            data = [[[f"{i:.2f}" for i in box]]]
+            df_system = pd.DataFrame(
+                data, index=["Box dimension (nm)"], columns=["Value"]
+            )
+            df_system = df_system.rename_axis("# Identifier", axis=1)
 
         # Get profiles
-        diff = pa.diffusion.mc_profile(link, is_plot = False, infty_profile=True)
-        free_energy= pa.freeenergy.mc_profile(link, is_plot = False)
+        diff = pa.diffusion.mc_profile(link, is_plot=False, infty_profile=True)
+        free_energy = pa.freeenergy.mc_profile(link, is_plot=False)
 
         # Set pandas table for profiles
         data = {}
         data["# Bins [nm]"] = diff[2]
         for i in diff[1]:
-            data["D (t={})".format(t*i)] = diff[1][i]
-        data["   D (t=∞)"]=diff[0]
+            data[f"D (t={t * i})"] = diff[1][i]
+        data["   D (t=∞)"] = diff[0]
         for i in free_energy[0].keys():
-            data["Free energy [-]"]= free_energy[0][i]
+            data["Free energy [-]"] = free_energy[0][i]
         df_data = pd.DataFrame(data)
 
         # Set pandas tables
         df_inputs = pa.tables.mc_inputs(link, print_con=False)
-        df_inputs = df_inputs.rename_axis('# Identifier', axis=1)
+        df_inputs = df_inputs.rename_axis("# Identifier", axis=1)
         df_model = pa.tables.mc_model(link, print_con=False)
-        df_model = df_model.rename_axis('# Identifier', axis=1)
+        df_model = df_model.rename_axis("# Identifier", axis=1)
         df_results = pa.tables.mc_results(link, print_con=False)
-        df_results = df_results.rename_axis('# Identifier', axis=1)
+        df_results = df_results.rename_axis("# Identifier", axis=1)
 
         # Convert pandas table to strings
         df_model_string = df_model.to_string(header=True, index=True)
@@ -557,11 +667,21 @@ def file_to_text(link, link_output, link_dens=[]):
         df_data_string = df_data.to_string(header=True, index=False)
 
         # Write output file
-        with open(link_output, 'w') as file:
+        with open(link_output, "w") as file:
             # Write tables in file
-            file.write("# This file was created " + str(datetime.datetime.now().strftime("%d/%m/%Y %H:%M:%S")) + "\n")
+            file.write(
+                "# This file was created "
+                + str(datetime.datetime.now().strftime("%d/%m/%Y %H:%M:%S"))
+                + "\n"
+            )
             file.write("# Analysis created using  PoreAna\n")
-            file.write("# Object file : " + os.path.dirname(os.path.abspath(__file__)) + "/" + link + "\n")
+            file.write(
+                "# Object file : "
+                + os.path.dirname(os.path.abspath(__file__))
+                + "/"
+                + link
+                + "\n"
+            )
             file.write("# Units\n")
             file.write("# Diffusion D(10^-9 m^2s^-1)\n")
             file.write("# Lag time  t(ps)\n\n")
@@ -612,8 +732,18 @@ def num_dens_to_mass_dens(dens):
         Mass density over the simulation box
     """
     mass_dens = {}
-    mass_dens["ex"] = [dens["sample"]["inp"]["mass"]*10/6.022*density for density in dens["num_dens"]["ex"]]
-    mass_dens["in"] = [dens["sample"]["inp"]["mass"]*10/6.022*density for density in dens["num_dens"]["in"]] if "pore" in dens["sample"] else []
+    mass_dens["ex"] = [
+        dens["sample"]["inp"]["mass"] * 10 / 6.022 * density
+        for density in dens["num_dens"]["ex"]
+    ]
+    mass_dens["in"] = (
+        [
+            dens["sample"]["inp"]["mass"] * 10 / 6.022 * density
+            for density in dens["num_dens"]["in"]
+        ]
+        if "pore" in dens["sample"]
+        else []
+    )
 
     return mass_dens
 
@@ -656,7 +786,7 @@ def mumol_m2_to_mols(c, A):
     N : float
         Number of molecules
     """
-    return 0.6022*c*A
+    return 0.6022 * c * A
 
 
 def mols_to_mumol_m2(N, A):
@@ -682,7 +812,8 @@ def mols_to_mumol_m2(N, A):
 
     .. math::
 
-        \\boxed{c=\\frac{N}{0.6022\\cdot[A]}\\cdot\\frac{\\mu\\text{mol}}{\\text{m}^2}}\\ .
+        \\boxed{c=\\frac{N}{0.6022\\cdot[A]}
+        \\cdot\\frac{\\mu\\text{mol}}{\\text{m}^2}}\\ .
 
     Parameters
     ----------
@@ -696,7 +827,7 @@ def mols_to_mumol_m2(N, A):
     c : float
         Concentration in :math:`\\frac{\\mu\\text{mol}}{\\text{m}^2}`
     """
-    return N/0.6022/A
+    return N / 0.6022 / A
 
 
 def mmol_g_to_mumol_m2(c, SBET):
@@ -722,7 +853,7 @@ def mmol_g_to_mumol_m2(c, SBET):
     c : float
         Concentration in :math:`\\frac{\\mu\\text{mol}}{\\text{m}^2}`
     """
-    return c/SBET*1e3
+    return c / SBET * 1e3
 
 
 def mmol_l_to_mols(c, V):
@@ -762,7 +893,7 @@ def mmol_l_to_mols(c, V):
     N : float
         Number of molecules
     """
-    return 6.022e-4*c*V
+    return 6.022e-4 * c * V
 
 
 def mols_to_mmol_l(N, V):
@@ -787,7 +918,8 @@ def mols_to_mmol_l(N, V):
 
     .. math::
 
-        \\boxed{c=\\frac{N}{6.022\\times10^{-4}\\cdot[V]}\\cdot\\frac{\\text{mmol}}{\\text{l}}}\\ .
+        \\boxed{c=\\frac{N}{6.022\\times10^{-4}\\cdot[V]}
+        \\cdot\\frac{\\text{mmol}}{\\text{l}}}\\ .
 
     Parameters
     ----------
@@ -801,4 +933,4 @@ def mols_to_mmol_l(N, V):
     c : float
         Concentration in :math:`\\frac{\\text{mmol}}{\\text{l}}`
     """
-    return N/6.022e-4/V
+    return N / 6.022e-4 / V

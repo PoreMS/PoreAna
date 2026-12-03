@@ -138,9 +138,14 @@ def _installed_version(python_bin, cwd):
     the probe reports this tree's version for both environments.
     """
     out = subprocess.run(
-        [python_bin, "-c",
-         "from importlib.metadata import version; print(version('poreana'))"],
-        capture_output=True, text=True, cwd=cwd,
+        [
+            python_bin,
+            "-c",
+            "from importlib.metadata import version; print(version('poreana'))",
+        ],
+        capture_output=True,
+        text=True,
+        cwd=cwd,
     )
     return out.stdout.strip() or "?"
 
@@ -149,7 +154,9 @@ def run_benchmarks(python_bin, script, cwd=None):
     """Run the benchmark body and return the parsed results."""
     result = subprocess.run(
         [python_bin, "-c", script],
-        capture_output=True, text=True, cwd=cwd,
+        capture_output=True,
+        text=True,
+        cwd=cwd,
     )
     if result.returncode != 0:
         print(f"    stderr: {result.stderr.strip()[:600]}", file=sys.stderr)
@@ -172,8 +179,9 @@ def print_table(cases, local_res, pypi_res, pypi_version):
     head_local = "this tree"
     head_pypi = f"PyPI {pypi_version}"
 
-    header = (f"{'Benchmark':<{col_w}}  {head_local:>18}  "
-              f"{head_pypi:>14}  {'speedup':>8}")
+    header = (
+        f"{'Benchmark':<{col_w}}  {head_local:>18}  {head_pypi:>14}  {'speedup':>8}"
+    )
     sep = "-" * len(header)
 
     print()
@@ -188,8 +196,9 @@ def print_table(cases, local_res, pypi_res, pypi_version):
             speedup = f"{t_pypi / t_local:.2f}x"
         else:
             speedup = "n/a"
-        print(f"{label:<{col_w}}  {_fmt(t_local):>18}  "
-              f"{_fmt(t_pypi):>14}  {speedup:>8}")
+        print(
+            f"{label:<{col_w}}  {_fmt(t_local):>18}  {_fmt(t_pypi):>14}  {speedup:>8}"
+        )
 
     print(sep)
 
@@ -210,11 +219,17 @@ def print_table(cases, local_res, pypi_res, pypi_version):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Compare sampling speed against a released poreana.")
-    parser.add_argument("--pypi", metavar="VERSION", default="0.2.3",
-                        help="release to compare against (default: 0.2.3)")
-    parser.add_argument("--quick", action="store_true",
-                        help="run two cases instead of five")
+        description="Compare sampling speed against a released poreana."
+    )
+    parser.add_argument(
+        "--pypi",
+        metavar="VERSION",
+        default="0.2.3",
+        help="release to compare against (default: 0.2.3)",
+    )
+    parser.add_argument(
+        "--quick", action="store_true", help="run two cases instead of five"
+    )
     args = parser.parse_args()
 
     cases = _BENCH_CASES_QUICK if args.quick else _BENCH_CASES_FULL

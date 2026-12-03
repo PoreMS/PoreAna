@@ -4,14 +4,21 @@
 """Analyse the molecule angle in a pore."""
 ################################################################################
 
-
-import seaborn as sns
 import matplotlib.pyplot as plt
+import seaborn as sns
 
 import poreana.utils as utils
 
 
-def bins_plot(data_link_angle, data_link_dens, pore_id="shape_00", intent="", is_mean=False, is_norm=False, kwargs={}):
+def bins_plot(
+    data_link_angle,
+    data_link_dens,
+    pore_id="shape_00",
+    intent="",
+    is_mean=False,
+    is_norm=False,
+    kwargs=None,
+):
     """This function plots the angle. If an intent is given instead, only a
     plot-function will be called. Available options for ``intent`` are
 
@@ -42,13 +49,15 @@ def bins_plot(data_link_angle, data_link_dens, pore_id="shape_00", intent="", is
         Mean value of the angle inside and outside the pore in nm
     """
     # Load data
+    if kwargs is None:
+        kwargs = {}
     agl = utils.load(data_link_angle)
     dens = utils.load(data_link_dens)
 
     is_pore = "pore" in agl
     width = {}
     if is_pore:
-        width["in"] = agl["data"][pore_id]["in_width"][:-1] #
+        width["in"] = agl["data"][pore_id]["in_width"][:-1]  #
     else:
         width["in"] = []
     width["ex"] = agl["data"]["ex_width"]
@@ -58,17 +67,29 @@ def bins_plot(data_link_angle, data_link_dens, pore_id="shape_00", intent="", is
             if not val:
                 continue
             x_max = val[-1]
-            width[key] = [x/x_max for x in val]
+            width[key] = [x / x_max for x in val]
 
     areas = ["in", "ex"] if is_pore else ["ex"]
 
     # Divide angle by density in bins
     angle = {"ex": [], "in": []}
-    angle["in"] = [agl["data"][pore_id]["in"][i]/dens["data"][pore_id]["in"][i] if dens["data"][pore_id]["in"][i] else 0 for i in range(len(agl["data"][pore_id]["in"]))] if is_pore else []
-    angle["ex"] = [agl["data"]["ex"][i]/dens["data"]["ex"][i] if dens["data"]["ex"][i] else 0 for i in range(len(agl["data"]["ex"]))] 
+    angle["in"] = (
+        [
+            agl["data"][pore_id]["in"][i] / dens["data"][pore_id]["in"][i]
+            if dens["data"][pore_id]["in"][i]
+            else 0
+            for i in range(len(agl["data"][pore_id]["in"]))
+        ]
+        if is_pore
+        else []
+    )
+    angle["ex"] = [
+        agl["data"]["ex"][i] / dens["data"]["ex"][i] if dens["data"]["ex"][i] else 0
+        for i in range(len(agl["data"]["ex"]))
+    ]
 
     # Calculate mean angle
-    mean = {area: sum(angle[area])/len(angle[area]) for area in areas}
+    mean = {area: sum(angle[area]) / len(angle[area]) for area in areas}
 
     # Full plot
     if not intent:
@@ -100,7 +121,7 @@ def bins_plot(data_link_angle, data_link_dens, pore_id="shape_00", intent="", is
             print("Invalid intent. Check documentation for available options.")
             return
         if intent not in areas:
-            print("A box system has no pore interior. Only intent \"ex\" is available.")
+            print('A box system has no pore interior. Only intent "ex" is available.')
             return
 
         sns.lineplot(x=width[intent], y=angle[intent], **kwargs)

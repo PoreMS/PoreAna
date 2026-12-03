@@ -1,13 +1,13 @@
 """Fast tests that do not run a full sampling pass."""
 
-import os
 import multiprocessing as mp
+import os
 
 import numpy as np
+import porems as pms
 import pytest
 import yaml
 
-import porems as pms
 import poreana as pa
 
 
@@ -140,8 +140,16 @@ def test_init_angle_normals_per_shape(change_to_tests_dir):
     normals = sample._angle_normals
     pos = [4.0, 4.0, 5.0]
     # shape_00 is centred on [3, 3, 5], shape_01 on [8, 8, 5]
-    assert [round(float(x), 4) for x in normals["shape_00"]["in"](pos)] == [1.0, 1.0, 0.0]
-    assert [round(float(x), 4) for x in normals["shape_01"]["in"](pos)] == [-4.0, -4.0, 0.0]
+    assert [round(float(x), 4) for x in normals["shape_00"]["in"](pos)] == [
+        1.0,
+        1.0,
+        0.0,
+    ]
+    assert [round(float(x), 4) for x in normals["shape_01"]["in"](pos)] == [
+        -4.0,
+        -4.0,
+        0.0,
+    ]
 
 
 ################
@@ -150,7 +158,9 @@ def test_init_angle_normals_per_shape(change_to_tests_dir):
 def test_init_diffusion_mc_keeps_len_step(change_to_tests_dir):
     """init_diffusion_mc must not reorder the list it was handed."""
     mol = pms.Molecule(inp="data/benzene.gro")
-    sample = pa.Sample("data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol)
+    sample = pa.Sample(
+        "data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol
+    )
 
     len_step = [10, 2, 5]
     sample.init_diffusion_mc("output/test/mc.obj", len_step=len_step)
@@ -164,14 +174,23 @@ def _write_minimal_mc_sample(link):
     """Write the smallest sample file a Model will accept."""
     pa.utils.mkdirp("output/test")
     bin_num = 4
-    pa.utils.save({
-        "type": "diff_mc",
-        "box": {"length": [1.0, 1.0, 4.0]},
-        "inp": {"bin_num": bin_num, "num_frame": 10, "len_step": [1],
-                "len_frame": 2e-12, "bins": [0.0, 1.0, 2.0, 3.0, 4.0],
-                "direction": 2, "is_pbc": True},
-        "data": {1: np.zeros((bin_num+2, bin_num+2))},
-    }, link)
+    pa.utils.save(
+        {
+            "type": "diff_mc",
+            "box": {"length": [1.0, 1.0, 4.0]},
+            "inp": {
+                "bin_num": bin_num,
+                "num_frame": 10,
+                "len_step": [1],
+                "len_frame": 2e-12,
+                "bins": [0.0, 1.0, 2.0, 3.0, 4.0],
+                "direction": 2,
+                "is_pbc": True,
+            },
+            "data": {1: np.zeros((bin_num + 2, bin_num + 2))},
+        },
+        link,
+    )
     return link
 
 
@@ -179,7 +198,9 @@ def test_model_accepts_float():
     link = _write_minimal_mc_sample("output/test/mc_minimal.obj")
     model = pa.CosineModel(link, 2, 2, d0=1.0)
     # _d0 = 1.0 * 1e9/1e12, bin width 1 nm -> diff_unit = log(1) = 0
-    assert np.array_equal(np.round(model._diff_bin, 4), np.array([-6.9078] * model._bin_num))
+    assert np.array_equal(
+        np.round(model._diff_bin, 4), np.array([-6.9078] * model._bin_num)
+    )
 
 
 def test_model_accepts_numpy_float():
@@ -190,7 +211,9 @@ def test_model_accepts_numpy_float():
     """
     link = _write_minimal_mc_sample("output/test/mc_minimal.obj")
     model = pa.CosineModel(link, 2, 2, d0=np.float64(1.0))
-    assert np.array_equal(np.round(model._diff_bin, 4), np.array([-6.9078] * model._bin_num))
+    assert np.array_equal(
+        np.round(model._diff_bin, 4), np.array([-6.9078] * model._bin_num)
+    )
 
 
 def test_model_accepts_int_d0():
@@ -233,7 +256,9 @@ def test_model_rejects_list_d0_without_coeff():
 def test_vacf_data_structure(change_to_tests_dir):
     """_bin_pore and _diffusion_vacf_data must agree on the bin count."""
     mol = pms.Molecule(inp="data/benzene.gro")
-    sample = pa.Sample("data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol)
+    sample = pa.Sample(
+        "data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol
+    )
 
     # Radial bin edges of a cylindrical pore
     bins = sample._bin_pore(16)["bins"]
@@ -262,7 +287,9 @@ def test_vacf_data_structure(change_to_tests_dir):
 def test_init_diffusion_vacf_rejects_xtc(change_to_tests_dir):
     """VACF needs velocities, so an .xtc trajectory must be refused."""
     mol = pms.Molecule(inp="data/benzene.gro")
-    sample = pa.Sample("data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol)
+    sample = pa.Sample(
+        "data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol
+    )
     sample.init_diffusion_vacf("output/test/vacf.obj")
     assert not sample._is_diffusion_vacf
 
@@ -270,7 +297,9 @@ def test_init_diffusion_vacf_rejects_xtc(change_to_tests_dir):
 def test_init_diffusion_vacf_rejects_bin_conflict(change_to_tests_dir):
     """Bin diffusion and VACF cannot be sampled in the same run."""
     mol = pms.Molecule(inp="data/benzene.gro")
-    sample = pa.Sample("data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol)
+    sample = pa.Sample(
+        "data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol
+    )
     sample._traj = "dummy.trr"
     sample._is_diffusion_bin = True
     sample.init_diffusion_vacf("output/test/vacf.obj", direction=2)
@@ -280,11 +309,19 @@ def test_init_diffusion_vacf_rejects_bin_conflict(change_to_tests_dir):
 def _vacf_sample(bin_num=4, direction="radial"):
     """A VACF sample on the single-cylinder pore, without a trajectory."""
     mol = pms.Molecule(inp="data/benzene.gro")
-    sample = pa.Sample("data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol)
+    sample = pa.Sample(
+        "data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol
+    )
     sample._traj = "dummy.trr"
-    sample.init_diffusion_vacf("output/test/vacf.obj", len_correration=1e-14,
-                               new_time_origin=2e-15, sample_step=1, len_frame=1e-15,
-                               bin_num=bin_num, direction=direction)
+    sample.init_diffusion_vacf(
+        "output/test/vacf.obj",
+        len_correration=1e-14,
+        new_time_origin=2e-15,
+        sample_step=1,
+        len_frame=1e-15,
+        bin_num=bin_num,
+        direction=direction,
+    )
     assert sample._is_diffusion_vacf
     return sample
 
@@ -294,7 +331,7 @@ def _run_vacf(sample, com):
     corr_steps = sample._diff_vacf_inp["corr_steps"]
     com = np.asarray(com, float)
     pos_list = np.repeat(com[np.newaxis, :, :], corr_steps, axis=0)
-    vel_list = np.ones((2*corr_steps-1, len(com), 3), float)
+    vel_list = np.ones((2 * corr_steps - 1, len(com), 3), float)
     data = sample._diffusion_vacf_data()
     sample._diffusion_vacf(data, corr_steps, pos_list, 0, vel_list, 0)
     return data["shape_00"]
@@ -303,8 +340,11 @@ def _run_vacf(sample, com):
 def _pore_geometry(sample):
     """Focal axis, radius and mid-pore z of the single shape."""
     focal = sample._pore_props["shape_00"]["focal"]
-    return focal, sample._pore_props["shape_00"]["diam"]/2, \
-        focal[2] + sample._pore_props["box"]["res"]
+    return (
+        focal,
+        sample._pore_props["shape_00"]["diam"] / 2,
+        focal[2] + sample._pore_props["box"]["res"],
+    )
 
 
 def test_diffusion_vacf_radial_bins_by_distance(change_to_tests_dir):
@@ -317,14 +357,14 @@ def test_diffusion_vacf_radial_bins_by_distance(change_to_tests_dir):
     """
     sample = _vacf_sample(bin_num=4)
     assert sample._diff_vacf_inp["direction"] == "radial_cylindrical"
-    focal, radius, z_mid = _pore_geometry(sample)
+    _focal, radius, z_mid = _pore_geometry(sample)
 
     # Cylindrical input, one molecule per radial bin, at assorted angles
-    com = [[(i + 0.5)/4*radius, i*0.7 - 1.0, z_mid] for i in range(4)]
+    com = [[(i + 0.5) / 4 * radius, i * 0.7 - 1.0, z_mid] for i in range(4)]
     assert list(_run_vacf(sample, com)["density"][:, 0]) == [1, 1, 1, 1]
 
     # A molecule beyond the wall is dropped whatever its angle
-    assert _run_vacf(sample, [[radius*2.0, 2.5, z_mid]])["density"].sum() == 0
+    assert _run_vacf(sample, [[radius * 2.0, 2.5, z_mid]])["density"].sum() == 0
 
 
 def test_diffusion_vacf_pore_cartesian_direction(change_to_tests_dir):
@@ -338,14 +378,19 @@ def test_diffusion_vacf_pore_cartesian_direction(change_to_tests_dir):
     sample = _vacf_sample(bin_num=4, direction=2)
     bins = sample._diff_vacf_inp["bins"]
     assert isinstance(bins, list)
-    focal, radius, z_mid = _pore_geometry(sample)
+    focal, radius, _z_mid = _pore_geometry(sample)
 
     # Two molecules inside the pore, in the two z bins the pore spans, plus
     # one at the same z but out in the pore wall
-    inside = focal[0] + radius*0.5
-    density = _run_vacf(sample, [[inside, focal[1], 7.0],
-                                 [inside, focal[1], 12.0],
-                                 [focal[0] + radius*2.0, focal[1], 7.0]])["density"][:, 0]
+    inside = focal[0] + radius * 0.5
+    density = _run_vacf(
+        sample,
+        [
+            [inside, focal[1], 7.0],
+            [inside, focal[1], 12.0],
+            [focal[0] + radius * 2.0, focal[1], 7.0],
+        ],
+    )["density"][:, 0]
     assert list(density) == [0, 1, 1, 0]
 
 
@@ -363,8 +408,9 @@ def _write_vacf_sample(link, bin_num=4):
     inp["num_frame"] = sample._num_frame
     inp["mass"] = 1.0
     pa.utils.mkdirp("output/test")
-    pa.utils.save({"type": "diff_vacf", "pore": sample._pore,
-                   "inp": inp, "data": data}, link)
+    pa.utils.save(
+        {"type": "diff_vacf", "pore": sample._pore, "inp": inp, "data": data}, link
+    )
     return sample._diff_vacf_inp
 
 
@@ -387,8 +433,8 @@ def test_integrate_bin_diffusion_vacf_unoccupied_bins_are_zero(change_to_tests_d
     assert not np.any(integrated[1:])
 
     # The occupied bin integrates a constant 1 over the correlation time
-    dt = inp["len_frame"]*inp["sample_step"]
-    expect = np.arange(inp["corr_steps"])*dt
+    dt = inp["len_frame"] * inp["sample_step"]
+    expect = np.arange(inp["corr_steps"]) * dt
     for axis in range(3):
         assert np.allclose(integrated[0, 0, :, axis], expect)
 
@@ -402,7 +448,9 @@ def test_init_diffusion_vacf_rejects_bad_direction(change_to_tests_dir):
     """
     mol = pms.Molecule(inp="data/benzene.gro")
     for direction in (5, "axial"):
-        sample = pa.Sample("data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol)
+        sample = pa.Sample(
+            "data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol
+        )
         sample._traj = "dummy.trr"
         sample.init_diffusion_vacf("output/test/vacf.obj", direction=direction)
         assert not sample._is_diffusion_vacf, direction

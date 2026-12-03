@@ -3,12 +3,12 @@
 import os
 
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-import pytest
-
 import porems as pms
+
 import poreana as pa
 
 
@@ -23,33 +23,51 @@ def test_sample(sample_output):
 
     # Inconsistent atom and mass counts, and a wrong shift dimension
     pa.Sample("data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol2)
-    pa.Sample("data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol, atoms=["C1"], masses=[1, 1])
-    pa.Sample("data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol).sample(shift=[1])
+    pa.Sample(
+        "data/pore_system_cylinder_new.yml",
+        "data/traj_cylinder.xtc",
+        mol,
+        atoms=["C1"],
+        masses=[1, 1],
+    )
+    pa.Sample(
+        "data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol
+    ).sample(shift=[1])
 
-    sample = pa.Sample("data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol, atoms=["C1"])
+    sample = pa.Sample(
+        "data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol, atoms=["C1"]
+    )
     sample.init_diffusion_bin("output/diff_np_s.obj", len_obs=3e-12)
 
     sample = pa.Sample([0, 0, 1], "data/traj_cylinder.xtc", mol, atoms=["C1"])
     sample.init_diffusion_bin("output/diff_box_test.obj", len_obs=3e-12)
 
     # Bin and MC diffusion exclude each other, in both orders
-    sample = pa.Sample("data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol)
+    sample = pa.Sample(
+        "data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol
+    )
     sample.init_diffusion_bin("output/test.obj")
     sample.init_diffusion_mc("output/test.obj", len_step=[1, 2, 5, 10])
     assert not sample._is_diffusion_mc
 
-    sample = pa.Sample("data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol)
+    sample = pa.Sample(
+        "data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol
+    )
     sample.init_diffusion_mc("output/test.obj", len_step=[1, 2, 5, 10])
     sample.init_diffusion_bin("output/test.obj")
     assert not sample._is_diffusion_bin
 
     # Wrong direction
-    sample = pa.Sample("data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol)
+    sample = pa.Sample(
+        "data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol
+    )
     sample.init_diffusion_mc("output/test.obj", len_step=[1, 2, 5, 10], direction=4)
     assert not sample._is_diffusion_mc
 
     # Angle cannot be parallelized
-    sample = pa.Sample("data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol)
+    sample = pa.Sample(
+        "data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol
+    )
     sample.init_angle("output/angle_cyl.obj", [0, 3])
     sample.sample(is_parallel=True, is_pbc=False)
 
@@ -66,8 +84,13 @@ def test_sample_partial_atom_selection(sample_output):
     gives a reshape of the wrong size.
     """
     mol = pms.Molecule("benzene", "BEN", inp="data/benzene.gro")
-    sample = pa.Sample("data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc",
-                       mol, atoms=["C1"], masses=[1])
+    sample = pa.Sample(
+        "data/pore_system_cylinder_new.yml",
+        "data/traj_cylinder.xtc",
+        mol,
+        atoms=["C1"],
+        masses=[1],
+    )
     sample.init_density("output/dens_partial.obj")
     sample.sample(is_parallel=False)
     assert os.path.isfile("output/dens_partial.obj")
@@ -81,7 +104,9 @@ def test_sample_numpy_positions_only(sample_output):
     ChemfilesError: velocity data is not defined in this frame.
     """
     mol = pms.Molecule("benzene", "BEN", inp="data/benzene.gro")
-    sample = pa.Sample("data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol)
+    sample = pa.Sample(
+        "data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol
+    )
     sample.init_numpy_file("output/numpy_pos.npz", positions=True, velocities=False)
     sample.sample(is_parallel=False, is_pbc=False)
 
@@ -189,7 +214,9 @@ def test_adsorption_does_not_mutate_the_loaded_sample(sample_output, monkeypatch
     second = pa.adsorption.calculate("output/dens_cyl_s.obj")
 
     assert list(sample["pore"]["box"]["dimensions"]) == box_before
-    assert first["conc"]["shape_00"]["mumol_m2"] == second["conc"]["shape_00"]["mumol_m2"]
+    assert (
+        first["conc"]["shape_00"]["mumol_m2"] == second["conc"]["shape_00"]["mumol_m2"]
+    )
     assert round(first["conc"]["shape_00"]["mumol_m2"], 4) == 0.1514
 
 
@@ -198,7 +225,9 @@ def test_adsorption_does_not_mutate_the_loaded_sample(sample_output, monkeypatch
 ############
 def test_gyration(sample_output):
     plt.figure()
-    mean_s = pa.gyration.bins_plot("output/gyr_cyl_s.obj", "output/dens_cyl_s.obj", is_mean=True)
+    mean_s = pa.gyration.bins_plot(
+        "output/gyr_cyl_s.obj", "output/dens_cyl_s.obj", is_mean=True
+    )
     plt.savefig("output/gyration_s.pdf", format="pdf", dpi=100)
     plt.figure()
     mean_p = pa.gyration.bins_plot("output/gyr_cyl_p.obj", "output/dens_cyl_p.obj")
@@ -212,10 +241,19 @@ def test_gyration(sample_output):
     pa.gyration.bins_plot("output/gyr_box.obj", "output/dens_box.obj", intent="ex")
     plt.savefig("output/gyration_ex.pdf", format="pdf", dpi=100)
     plt.figure()
-    pa.gyration.bins_plot("output/gyr_cyl_s.obj", "output/dens_cyl_s.obj", intent="in", is_norm=True)
-    pa.gyration.bins_plot("output/gyr_cyl_s.obj", "output/dens_cyl_s.obj", intent="ex", is_norm=True)
+    pa.gyration.bins_plot(
+        "output/gyr_cyl_s.obj", "output/dens_cyl_s.obj", intent="in", is_norm=True
+    )
+    pa.gyration.bins_plot(
+        "output/gyr_cyl_s.obj", "output/dens_cyl_s.obj", intent="ex", is_norm=True
+    )
     plt.savefig("output/gyration_norm.pdf", format="pdf", dpi=100)
-    assert pa.gyration.bins_plot("output/gyr_cyl_s.obj", "output/dens_cyl_s.obj", intent="DOTA") is None
+    assert (
+        pa.gyration.bins_plot(
+            "output/gyr_cyl_s.obj", "output/dens_cyl_s.obj", intent="DOTA"
+        )
+        is None
+    )
     plt.close("all")
 
     assert round(mean_s["in"], 2) == 0.13
@@ -229,13 +267,24 @@ def test_gyration(sample_output):
 #########
 def test_angle(sample_output):
     plt.figure()
-    mean_a = pa.angle.bins_plot("output/angle_cyl.obj", "output/dens_cyl_s.obj", is_mean=True)
+    mean_a = pa.angle.bins_plot(
+        "output/angle_cyl.obj", "output/dens_cyl_s.obj", is_mean=True
+    )
     plt.savefig("output/angle.pdf", format="pdf", dpi=100)
     plt.figure()
-    pa.angle.bins_plot("output/angle_cyl.obj", "output/dens_cyl_s.obj", intent="in", is_norm=True)
-    pa.angle.bins_plot("output/angle_cyl.obj", "output/dens_cyl_s.obj", intent="ex", is_norm=True)
+    pa.angle.bins_plot(
+        "output/angle_cyl.obj", "output/dens_cyl_s.obj", intent="in", is_norm=True
+    )
+    pa.angle.bins_plot(
+        "output/angle_cyl.obj", "output/dens_cyl_s.obj", intent="ex", is_norm=True
+    )
     plt.savefig("output/angle_norm.pdf", format="pdf", dpi=100)
-    assert pa.angle.bins_plot("output/angle_cyl.obj", "output/dens_cyl_s.obj", intent="DOTA") is None
+    assert (
+        pa.angle.bins_plot(
+            "output/angle_cyl.obj", "output/dens_cyl_s.obj", intent="DOTA"
+        )
+        is None
+    )
     plt.close("all")
 
     assert "in" in mean_a
@@ -265,37 +314,39 @@ def test_angle_gyration_box_system(sample_output):
 ########
 # VACF #
 ########
-VACF_BOX_Z = 9.9651          # box length along z, as written in traj_oxy.trr
-VACF_NUM_RES = 40            # O2 molecules in the trajectory
-VACF_EMPTY_BINS = 4          # lower 2 nm of the box holds no oxygen
-VACF_WINDOW = (2e-12, 4e-12) # the running integral is flat over this window
+VACF_BOX_Z = 9.9651  # box length along z, as written in traj_oxy.trr
+VACF_NUM_RES = 40  # O2 molecules in the trajectory
+VACF_EMPTY_BINS = 4  # lower 2 nm of the box holds no oxygen
+VACF_WINDOW = (2e-12, 4e-12)  # the running integral is flat over this window
 
 # The z resolved diffusion profile in 10^-9 m^2/s, per bin and in x, y and z.
 # Sampling the same trajectory is deterministic, so these are exact down to the
 # two decimals they are rounded to; the pore run that masks nothing away has to
 # reproduce them bin for bin.
-VACF_BOX_DIFF = np.array([
-    [0.00, 0.00, 0.00],
-    [0.00, 0.00, 0.00],
-    [0.00, 0.00, 0.00],
-    [0.00, 0.00, 0.00],
-    [5.05, 7.33, 2.24],
-    [2.75, 5.47, 3.83],
-    [3.73, 3.79, 3.72],
-    [3.51, 5.65, 4.26],
-    [2.78, 3.92, 3.67],
-    [3.71, 3.55, 3.55],
-    [4.22, 2.61, 4.67],
-    [4.96, 3.40, 4.22],
-    [4.18, 4.10, 4.70],
-    [2.83, 2.70, 4.61],
-    [4.36, 4.43, 4.46],
-    [7.14, 5.91, 3.75],
-    [1.35, 2.71, 3.90],
-    [4.80, 2.72, 2.54],
-    [4.09, 2.36, 4.34],
-    [3.53, 3.63, 0.42],
-])
+VACF_BOX_DIFF = np.array(
+    [
+        [0.00, 0.00, 0.00],
+        [0.00, 0.00, 0.00],
+        [0.00, 0.00, 0.00],
+        [0.00, 0.00, 0.00],
+        [5.05, 7.33, 2.24],
+        [2.75, 5.47, 3.83],
+        [3.73, 3.79, 3.72],
+        [3.51, 5.65, 4.26],
+        [2.78, 3.92, 3.67],
+        [3.71, 3.55, 3.55],
+        [4.22, 2.61, 4.67],
+        [4.96, 3.40, 4.22],
+        [4.18, 4.10, 4.70],
+        [2.83, 2.70, 4.61],
+        [4.36, 4.43, 4.46],
+        [7.14, 5.91, 3.75],
+        [1.35, 2.71, 3.90],
+        [4.80, 2.72, 2.54],
+        [4.09, 2.36, 4.34],
+        [3.53, 3.63, 0.42],
+    ]
+)
 
 
 def test_sample_vacf_box(sample_output):
@@ -314,7 +365,10 @@ def test_sample_vacf_box(sample_output):
     assert sample["data"]["density"].shape == (20, 1)
 
     # A frame is 20 fs, so a 4 ps correlation window is 200 steps
-    assert round(sample["inp"]["len_frame"]*sample["inp"]["sample_step"]*1e15, 6) == 20.0
+    assert (
+        round(sample["inp"]["len_frame"] * sample["inp"]["sample_step"] * 1e15, 6)
+        == 20.0
+    )
     assert corr_steps == 200
 
 
@@ -326,7 +380,7 @@ def test_density_from_vacf(sample_output):
     # density_from_vacf counts residues per bin, so the bins hold every molecule
     assert round(float(dens.sum()), 6) == VACF_NUM_RES
     # The oxygen free region of the box
-    assert list(dens[:VACF_EMPTY_BINS]) == [0]*VACF_EMPTY_BINS
+    assert list(dens[:VACF_EMPTY_BINS]) == [0] * VACF_EMPTY_BINS
     assert all(dens[VACF_EMPTY_BINS:] > 0)
 
 
@@ -338,9 +392,9 @@ def test_diffusion_vacf_profile(sample_output):
     about the physics, but they are reproducible to the decimals pinned.
     """
     plt.figure()
-    diff, mean = pa.diffusion.diffusion_per_bin("output/vacf_oxy.obj",
-                                                mean_over_time=VACF_WINDOW,
-                                                plot_axis=plt.gca())
+    diff, mean = pa.diffusion.diffusion_per_bin(
+        "output/vacf_oxy.obj", mean_over_time=VACF_WINDOW, plot_axis=plt.gca()
+    )
     plt.savefig("output/vacf_diffusion_z.pdf", format="pdf", dpi=100)
     plt.close("all")
 
@@ -356,7 +410,7 @@ def test_diffusion_vacf_profile(sample_output):
     assert np.all(occupied < 20)
 
     # Diffusion in a box is isotropic, so the three directions must agree
-    assert max(mean)/min(mean) < 1.2
+    assert max(mean) / min(mean) < 1.2
 
     assert np.array_equal(np.round(diff, 2), VACF_BOX_DIFF)
     assert [round(float(x), 2) for x in mean] == [3.82, 4.19, 3.95]
@@ -370,8 +424,12 @@ def test_diffusion_vacf_parallel(sample_output):
     assert np.array_equal(data_s["density"], data_p["density"])
     assert np.allclose(data_s["vacf_data"], data_p["vacf_data"])
 
-    _, mean_s = pa.diffusion.diffusion_per_bin("output/vacf_oxy.obj", mean_over_time=VACF_WINDOW)
-    _, mean_p = pa.diffusion.diffusion_per_bin("output/vacf_oxy_p.obj", mean_over_time=VACF_WINDOW)
+    _, mean_s = pa.diffusion.diffusion_per_bin(
+        "output/vacf_oxy.obj", mean_over_time=VACF_WINDOW
+    )
+    _, mean_p = pa.diffusion.diffusion_per_bin(
+        "output/vacf_oxy_p.obj", mean_over_time=VACF_WINDOW
+    )
     assert np.allclose(mean_s, mean_p)
 
 
@@ -396,14 +454,24 @@ def test_diffusion_vacf_per_residue(sample_output):
 def test_plot_correlation_per_bin(sample_output):
     """The per bin correlation plot must accept a box system."""
     plt.figure()
-    pa.diffusion.plot_correlation_per_bin("output/vacf_oxy.obj", plot_axis=plt.gca(),
-                                          direction="z", bin_selection=[6, 10, 14])
+    pa.diffusion.plot_correlation_per_bin(
+        "output/vacf_oxy.obj",
+        plot_axis=plt.gca(),
+        direction="z",
+        bin_selection=[6, 10, 14],
+    )
     plt.savefig("output/vacf_correlation.pdf", format="pdf", dpi=100)
     plt.close("all")
 
     # A direction that does not exist is reported, not raised
-    assert pa.diffusion.plot_correlation_per_bin("output/vacf_oxy.obj", direction="q") is None
-    assert pa.diffusion.plot_correlation_per_bin("output/vacf_oxy.obj", bin_selection=3) is None
+    assert (
+        pa.diffusion.plot_correlation_per_bin("output/vacf_oxy.obj", direction="q")
+        is None
+    )
+    assert (
+        pa.diffusion.plot_correlation_per_bin("output/vacf_oxy.obj", bin_selection=3)
+        is None
+    )
     plt.close("all")
 
 
@@ -415,25 +483,27 @@ def test_plot_correlation_per_bin(sample_output):
 # masked away and the z resolved run is comparable to the box run. pore_oxy.yml
 # is a 3 nm cylinder with a reservoir on either side, so it has a wall and an
 # entry region and keeps only the molecules inside the pore.
-VACF_PORE_RADIUS = 1.5       # diam/2 of the pore, the last radial bin edge
-VACF_PORE_BINS = 8           # radial bins of the pore run
-VACF_PORE_POINTS = 4035      # molecules summed over all time origins, inside the pore
-VACF_BOX_POINTS = 19240      # the same count for the box run, where nothing is dropped
-VACF_ORIGINS = 481           # time origins of every run over this trajectory
+VACF_PORE_RADIUS = 1.5  # diam/2 of the pore, the last radial bin edge
+VACF_PORE_BINS = 8  # radial bins of the pore run
+VACF_PORE_POINTS = 4035  # molecules summed over all time origins, inside the pore
+VACF_BOX_POINTS = 19240  # the same count for the box run, where nothing is dropped
+VACF_ORIGINS = 481  # time origins of every run over this trajectory
 
 # The radial diffusion profile of the pore run in 10^-9 m^2/s, per bin and in
 # radial, tangential and axial direction. The innermost shells hold next to no
 # molecules, which is what their outliers are
-VACF_PORE_DIFF = np.array([
-    [-7.42, -0.43, 4.54],
-    [2.64, 10.80, 3.55],
-    [0.62, 1.39, 5.17],
-    [2.67, 1.78, 3.34],
-    [3.31, 6.04, 3.57],
-    [5.06, 3.66, 5.25],
-    [4.65, 5.30, 2.70],
-    [4.95, 3.28, 3.99],
-])
+VACF_PORE_DIFF = np.array(
+    [
+        [-7.42, -0.43, 4.54],
+        [2.64, 10.80, 3.55],
+        [0.62, 1.39, 5.17],
+        [2.67, 1.78, 3.34],
+        [3.31, 6.04, 3.57],
+        [5.06, 3.66, 5.25],
+        [4.65, 5.30, 2.70],
+        [4.95, 3.28, 3.99],
+    ]
+)
 
 
 def test_sample_vacf_pore(sample_output):
@@ -448,7 +518,12 @@ def test_sample_vacf_pore(sample_output):
         # Pore data is keyed by shape, one entry per pore of the system
         assert list(sample["data"].keys()) == ["shape_00"]
         corr_steps = sample["inp"]["corr_steps"]
-        assert sample["data"]["shape_00"]["vacf_data"].shape == (bin_num, corr_steps, 1, 3)
+        assert sample["data"]["shape_00"]["vacf_data"].shape == (
+            bin_num,
+            corr_steps,
+            1,
+            3,
+        )
         assert sample["data"]["shape_00"]["density"].shape == (bin_num, 1)
 
     # A cartesian direction keeps the flat bin list of the box
@@ -460,7 +535,7 @@ def test_sample_vacf_pore(sample_output):
     # axis out to the pore wall
     assert r["inp"]["direction"] == "radial_cylindrical"
     assert list(r["inp"]["bins"].keys()) == ["shape_00"]
-    assert len(r["inp"]["bins"]["shape_00"]) == VACF_PORE_BINS+1
+    assert len(r["inp"]["bins"]["shape_00"]) == VACF_PORE_BINS + 1
     assert round(float(r["inp"]["bins"]["shape_00"][-1]), 4) == VACF_PORE_RADIUS
 
 
@@ -503,12 +578,13 @@ def test_density_from_vacf_pore(sample_output):
     assert dens[0] == min(dens)
 
     # Converting to a concentration divides by the volume of the bin shell
-    dens_vol = pa.density.density_from_vacf("output/vacf_pore_r.obj", convert="molecules/nm^3",
-                                            pore_id="shape_00")
+    dens_vol = pa.density.density_from_vacf(
+        "output/vacf_pore_r.obj", convert="molecules/nm^3", pore_id="shape_00"
+    )
     sample = pa.utils.load("output/vacf_pore_r.obj")
     bins = sample["inp"]["bins"]["shape_00"]
-    shell = np.pi*(bins[1]**2 - bins[0]**2)*sample["pore"]["shape_00"]["length"]
-    assert np.isclose(dens_vol[0], dens[0]/shell)
+    shell = np.pi * (bins[1] ** 2 - bins[0] ** 2) * sample["pore"]["shape_00"]["length"]
+    assert np.isclose(dens_vol[0], dens[0] / shell)
 
 
 def test_diffusion_vacf_pore_radial_profile(sample_output):
@@ -520,19 +596,23 @@ def test_diffusion_vacf_pore_radial_profile(sample_output):
     and its density weighted mean are pinned as regression anchors.
     """
     plt.figure()
-    diff, mean = pa.diffusion.diffusion_per_bin("output/vacf_pore_r.obj",
-                                                mean_over_time=VACF_WINDOW,
-                                                pore_id="shape_00",
-                                                plot_axis=plt.gca(),
-                                                plot_selection="rta")
+    diff, mean = pa.diffusion.diffusion_per_bin(
+        "output/vacf_pore_r.obj",
+        mean_over_time=VACF_WINDOW,
+        pore_id="shape_00",
+        plot_axis=plt.gca(),
+        plot_selection="rta",
+    )
     plt.savefig("output/vacf_pore_diffusion_radial.pdf", format="pdf", dpi=100)
     plt.close("all")
 
     assert diff.shape == (VACF_PORE_BINS, 3)
     assert np.all(np.isfinite(diff))
 
-    _, mean_box = pa.diffusion.diffusion_per_bin("output/vacf_oxy.obj", mean_over_time=VACF_WINDOW)
-    assert abs(mean[2]-mean_box[2])/mean_box[2] < 0.05
+    _, mean_box = pa.diffusion.diffusion_per_bin(
+        "output/vacf_oxy.obj", mean_over_time=VACF_WINDOW
+    )
+    assert abs(mean[2] - mean_box[2]) / mean_box[2] < 0.05
 
     assert np.array_equal(np.round(diff, 2), VACF_PORE_DIFF)
     assert [round(float(x), 2) for x in mean] == [3.42, 3.71, 3.92]
@@ -540,10 +620,12 @@ def test_diffusion_vacf_pore_radial_profile(sample_output):
     # The two innermost bins are thin shells around the pore axis and hold on
     # average a quarter of a molecule or less, which is what
     # remove_low_density_bins is for: they drop out as NaN
-    diff_cut, _ = pa.diffusion.diffusion_per_bin("output/vacf_pore_r.obj",
-                                                 mean_over_time=VACF_WINDOW,
-                                                 pore_id="shape_00",
-                                                 remove_low_density_bins=0.5)
+    diff_cut, _ = pa.diffusion.diffusion_per_bin(
+        "output/vacf_pore_r.obj",
+        mean_over_time=VACF_WINDOW,
+        pore_id="shape_00",
+        remove_low_density_bins=0.5,
+    )
     assert list(np.where(np.isnan(diff_cut[:, 0]))[0]) == [0, 1]
 
     # Every bin that is left has a positive, liquid like coefficient
@@ -555,9 +637,14 @@ def test_diffusion_vacf_pore_radial_profile(sample_output):
 def test_plot_correlation_per_bin_pore(sample_output):
     """The per bin correlation plot must accept a pore system."""
     plt.figure()
-    pa.diffusion.plot_correlation_per_bin("output/vacf_pore_r.obj", plot_axis=plt.gca(),
-                                          direction="a", bin_selection=[3, 5, 7],
-                                          remove_low_density_bins=0.5, pore_id="shape_00")
+    pa.diffusion.plot_correlation_per_bin(
+        "output/vacf_pore_r.obj",
+        plot_axis=plt.gca(),
+        direction="a",
+        bin_selection=[3, 5, 7],
+        remove_low_density_bins=0.5,
+        pore_id="shape_00",
+    )
     plt.savefig("output/vacf_pore_correlation.pdf", format="pdf", dpi=100)
     plt.close("all")
 
@@ -573,8 +660,8 @@ def test_density_from_vacf_pore_occupancy(sample_output):
     dens = pa.density.density_from_vacf("output/vacf_pore_r.obj", pore_id="shape_00")
 
     assert pore["num_origins"] == VACF_ORIGINS
-    assert np.allclose(dens, pore["density"][:, 0]/VACF_ORIGINS)
-    assert round(float(dens.sum()), 2) == round(VACF_PORE_POINTS/VACF_ORIGINS, 2)
+    assert np.allclose(dens, pore["density"][:, 0] / VACF_ORIGINS)
+    assert round(float(dens.sum()), 2) == round(VACF_PORE_POINTS / VACF_ORIGINS, 2)
     assert dens.sum() < VACF_NUM_RES
 
 
@@ -588,11 +675,12 @@ def test_density_from_vacf_pore_cartesian(sample_output):
 
 def test_diffusion_vacf_pore_cartesian_profile(sample_output):
     """The z profile of the pore run has to match the one of the box run."""
-    diff, mean = pa.diffusion.diffusion_per_bin("output/vacf_pore_z.obj",
-                                                mean_over_time=VACF_WINDOW,
-                                                pore_id="shape_00")
-    diff_box, mean_box = pa.diffusion.diffusion_per_bin("output/vacf_oxy.obj",
-                                                        mean_over_time=VACF_WINDOW)
+    diff, mean = pa.diffusion.diffusion_per_bin(
+        "output/vacf_pore_z.obj", mean_over_time=VACF_WINDOW, pore_id="shape_00"
+    )
+    diff_box, mean_box = pa.diffusion.diffusion_per_bin(
+        "output/vacf_oxy.obj", mean_over_time=VACF_WINDOW
+    )
 
     assert np.array_equal(np.round(diff, 2), VACF_BOX_DIFF)
     assert [round(float(x), 2) for x in mean] == [3.82, 4.19, 3.95]
@@ -618,10 +706,14 @@ def test_diffusion_bin(sample_output):
     assert len(bins_s["diff"]["shape_00"]) > 0
 
     plt.figure()
-    mean_s = pa.diffusion.mean(pa.diffusion.bins("output/diff_cyl_s.obj"),
-                               pa.density.bins("output/dens_cyl_s.obj"))
-    mean_p = pa.diffusion.mean(pa.diffusion.bins("output/diff_cyl_p.obj"),
-                               pa.density.bins("output/dens_cyl_p.obj"))
+    mean_s = pa.diffusion.mean(
+        pa.diffusion.bins("output/diff_cyl_s.obj"),
+        pa.density.bins("output/dens_cyl_s.obj"),
+    )
+    mean_p = pa.diffusion.mean(
+        pa.diffusion.bins("output/diff_cyl_p.obj"),
+        pa.density.bins("output/dens_cyl_p.obj"),
+    )
     plt.savefig("output/diff_mean_check.pdf", format="pdf", dpi=100)
     plt.close("all")
     assert round(mean_s["shape_00"], 2) == 1.13
@@ -642,8 +734,9 @@ def test_diffusion_bin_parallel_outermost_bin(sample_output):
     mol = pms.Molecule("benzene", "BEN", inp="data/benzene.gro")
 
     def run(is_parallel):
-        sample = pa.Sample("data/pore_system_cylinder_new.yml",
-                           "data/traj_cylinder.xtc", mol)
+        sample = pa.Sample(
+            "data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol
+        )
         sample._pore_props["shape_00"]["diam"] = 2.7403
         link = f"output/diff_shell_{is_parallel}.obj"
         sample.init_diffusion_bin(link)
@@ -656,7 +749,7 @@ def test_diffusion_bin_parallel_outermost_bin(sample_output):
     data_p = out_p["data"]["shape_00"]
 
     bin_num = out_p["inp"]["bin_num"]
-    assert len(data_s["n_tot"]) == bin_num+1
+    assert len(data_s["n_tot"]) == bin_num + 1
 
     # The shell has to carry something, or the test cannot fail
     assert sum(data_s["n_tot"][bin_num]) > 0
@@ -689,11 +782,15 @@ def test_diffusion_cui_radial(sample_output):
 ################
 def test_diffusion_mc_model(sample_output):
     model = pa.CosineModel("output/diff_mc_cyl_s.obj", 6, 10)
-    assert np.array_equal(np.round(model._diff_bin, 3), np.array([-3.702] * model._bin_num))
+    assert np.array_equal(
+        np.round(model._diff_bin, 3), np.array([-3.702] * model._bin_num)
+    )
     assert np.array_equal(model._df_bin, np.array([0] * model._bin_num))
 
     model = pa.StepModel("output/diff_mc_cyl_s.obj", 6, 10)
-    assert np.array_equal(np.round(model._diff_bin, 3), np.array([-3.702] * model._bin_num))
+    assert np.array_equal(
+        np.round(model._diff_bin, 3), np.array([-3.702] * model._bin_num)
+    )
     assert np.array_equal(model._df_bin, np.array([0] * model._bin_num))
 
 
@@ -714,8 +811,14 @@ MC_PROD = 2000
 def test_diffusion_mc_run_serial(sample_output):
     model = pa.CosineModel("output/diff_mc_cyl_s.obj", 6, 10)
     model._len_step = [10, 20, 40]
-    pa.MC().run(model, "output/diff_test_mc.yml", nmc_eq=MC_EQ, nmc=MC_PROD,
-                is_print=False, is_parallel=False)
+    pa.MC().run(
+        model,
+        "output/diff_test_mc.yml",
+        nmc_eq=MC_EQ,
+        nmc=MC_PROD,
+        is_print=False,
+        is_parallel=False,
+    )
 
     plt.figure()
     diff = pa.diffusion.mc_fit("output/diff_test_mc.yml")
@@ -732,8 +835,14 @@ def test_diffusion_mc_run_serial(sample_output):
 def test_diffusion_mc_run_parallel(sample_output):
     model = pa.CosineModel("output/diff_mc_cyl_s.obj", 6, 10)
     model._len_step = [10, 20, 40]
-    pa.MC().run(model, "output/diff_test_mc.obj", nmc_eq=MC_EQ, nmc=MC_PROD,
-                is_print=False, is_parallel=True)
+    pa.MC().run(
+        model,
+        "output/diff_test_mc.obj",
+        nmc_eq=MC_EQ,
+        nmc=MC_PROD,
+        is_print=False,
+        is_parallel=True,
+    )
 
     plt.figure()
     diff = pa.diffusion.mc_fit("output/diff_test_mc.obj")
@@ -750,14 +859,27 @@ def test_diffusion_mc_print_output(sample_output):
     pa.StepModel("output/diff_mc_cyl_s.obj", 6, 10, is_print=True)
     model = pa.CosineModel("output/diff_mc_cyl_s.obj", 6, 10, is_print=True)
     model._len_step = [10]
-    pa.MC().run(model, "output/diff_test_mc_spline.obj", nmc_eq=50, nmc=100,
-                is_print=True, is_parallel=False)
+    pa.MC().run(
+        model,
+        "output/diff_test_mc_spline.obj",
+        nmc_eq=50,
+        nmc=100,
+        is_print=True,
+        is_parallel=False,
+    )
 
 
 def test_diffusion_mc_box(sample_output):
     model = pa.CosineModel("output/diff_mc_box.obj", 6, 10)
     model._len_step = [10, 20, 30, 40, 50]
-    pa.MC().run(model, "output/diff_test_mc_box.obj", nmc_eq=100, nmc=300, is_print=False, is_parallel=False)
+    pa.MC().run(
+        model,
+        "output/diff_test_mc_box.obj",
+        nmc_eq=100,
+        nmc=300,
+        is_print=False,
+        is_parallel=False,
+    )
     plt.figure()
     diff = pa.diffusion.mc_fit("output/diff_test_mc_box.obj")
     plt.savefig("output/diffusion_fit_box.pdf", format="pdf", dpi=100)
@@ -773,7 +895,14 @@ def test_diffusion_mc_returns_coefficients(sample_output):
     """
     model = pa.CosineModel("output/diff_mc_cyl_s.obj", 6, 10)
     model._len_step = [10]
-    pa.MC().run(model, "output/mc_coeff.obj", nmc_eq=100, nmc=100, is_print=False, is_parallel=False)
+    pa.MC().run(
+        model,
+        "output/mc_coeff.obj",
+        nmc_eq=100,
+        nmc=100,
+        is_print=False,
+        is_parallel=False,
+    )
 
     out = pa.utils.load("output/mc_coeff.obj")["output"]
     # 6 cosine terms for the diffusion profile, 10 for the free energy
@@ -790,8 +919,15 @@ def test_diffusion_mc_parallel_fluctuations(sample_output):
     """
     model = pa.CosineModel("output/diff_mc_cyl_s.obj", 6, 10)
     model._len_step = [10, 20, 40]
-    pa.MC().run(model, "output/mc_parallel.obj", nmc_eq=200, nmc=400,
-                is_print=False, is_parallel=True, n_proc=3)
+    pa.MC().run(
+        model,
+        "output/mc_parallel.obj",
+        nmc_eq=200,
+        nmc=400,
+        is_print=False,
+        is_parallel=True,
+        n_proc=3,
+    )
 
     out = pa.utils.load("output/mc_parallel.obj")["output"]
     assert set(out["fluc_diff_bin"]) == {10, 20, 40}
@@ -871,8 +1007,11 @@ def test_file_to_text(sample_output):
     assert "[Density]" in content_box
     assert "[Adsorption]" not in content_box
 
-    pa.utils.file_to_text("output/diff_cyl_s.obj", "output/diff_cyl_s.txt",
-                          link_dens="output/dens_cyl_s.obj")
+    pa.utils.file_to_text(
+        "output/diff_cyl_s.obj",
+        "output/diff_cyl_s.txt",
+        link_dens="output/dens_cyl_s.obj",
+    )
     with open("output/diff_cyl_s.txt") as f:
         assert "[Diffusion]" in f.read()
 
@@ -880,8 +1019,11 @@ def test_file_to_text(sample_output):
     pa.utils.file_to_text("output/diff_cyl_s.obj", "output/diff_missing_dens.txt")
     assert not os.path.isfile("output/diff_missing_dens.txt")
 
-    pa.utils.file_to_text("output/gyr_cyl_s.obj", "output/gyr_cyl_s.txt",
-                          link_dens="output/dens_cyl_s.obj")
+    pa.utils.file_to_text(
+        "output/gyr_cyl_s.obj",
+        "output/gyr_cyl_s.txt",
+        link_dens="output/dens_cyl_s.obj",
+    )
     with open("output/gyr_cyl_s.txt") as f:
         assert "[Gyration]" in f.read()
 

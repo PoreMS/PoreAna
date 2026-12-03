@@ -1,9 +1,10 @@
-import sys
 import copy
-import scipy as sc
+import multiprocessing as mp
+import sys
+
 import numpy as np
 import pandas as pd
-import multiprocessing as mp
+import scipy as sc
 from threadpoolctl import threadpool_limits
 
 import poreana.utils as utils
@@ -17,13 +18,29 @@ class MC:
     The MC calculation can be started with :func:`run`.
 
     """
+
     def __init__(self):
         return
 
     ##############
     # MC - Cylce #
     ##############
-    def run(self, model, link_out, nmc_eq=50000, nmc=100000, delta_df=0.05, delta_diff=0.05,  num_mc_update=10, temp=1, n_proc=0, print_freq=100, is_print=False, is_parallel=True, start_method=None):
+    def run(
+        self,
+        model,
+        link_out,
+        nmc_eq=50000,
+        nmc=100000,
+        delta_df=0.05,
+        delta_diff=0.05,
+        num_mc_update=10,
+        temp=1,
+        n_proc=0,
+        print_freq=100,
+        is_print=False,
+        is_parallel=True,
+        start_method=None,
+    ):
         """This function do the MC Cycle to calculate the diffusion and free
         energy profile over the bins and save the results in an output obj or
         yml file. This happens with the adjustment of the coefficient from the model
@@ -32,7 +49,8 @@ class MC:
         The results can be displayed with the post process functions.
         The MC Algorithm is divided in two parts. Frist ab equilibrium MC run starts
         to adjust the profile. The number of the equilibrium runs can be set with
-        :math:`\\text{nmc\\_eq}`. After the equilibrium phase the sampling of the diffusion
+        :math:`\\text{nmc\\_eq}`. After the equilibrium phase the sampling of the
+        diffusion
         profile can start. In this part the MC Algorithm calculates in every step
         a new diffusion profile. The average over all profiles which are yields in
         MC production will be determined. The received profile gives the final
@@ -94,18 +112,18 @@ class MC:
         """
 
         # Set MC step width
-        self._delta_df = delta_df                            # MC Move width free energy
-        self._delta_diff = delta_diff                        # MC Move width Diffusion
+        self._delta_df = delta_df  # MC Move width free energy
+        self._delta_diff = delta_diff  # MC Move width Diffusion
 
         # Save beginning step width (to initialize it every mc run)
-        self._delta_df_start = delta_df                      # MC Move width free energy
-        self._delta_diff_start = delta_diff                  # MC Move width Diffusion
+        self._delta_df_start = delta_df  # MC Move width free energy
+        self._delta_diff_start = delta_diff  # MC Move width Diffusion
 
         # Set MC options
-        self._nmc = nmc + 1                                  # Number of MC steps
-        self._nmc_eq = nmc_eq                                # Number of MC steps
-        self._num_mc_update = num_mc_update                  # MC steps before update delta
-        self._temp = temp                                    # Temperature for acceptance criterion
+        self._nmc = nmc + 1  # Number of MC steps
+        self._nmc_eq = nmc_eq  # Number of MC steps
+        self._num_mc_update = num_mc_update  # MC steps before update delta
+        self._temp = temp  # Temperature for acceptance criterion
 
         # Set output/print options
         # Bool (If False nothing will be printed in the konsole)
@@ -114,13 +132,33 @@ class MC:
         # print frequency for MC steps (default every 100 steps)
         self._print_freq = print_freq
 
-
         # Set dictionary for model and input informations
         # Set inp data MC algorithm
-        inp = {"MC steps": self._nmc, "MC steps eq": self._nmc_eq, "step width update": self._num_mc_update,  "temperature": self._temp, "print freq": self._print_freq}
+        inp = {
+            "MC steps": self._nmc,
+            "MC steps eq": self._nmc_eq,
+            "step width update": self._num_mc_update,
+            "temperature": self._temp,
+            "print freq": self._print_freq,
+        }
 
         # Set inp data for model
-        model_inp = {"bin number": model._bin_num, "bins": model._bins[:-1], "diffusion unit": model._diff_unit, "len_frame": model._dt, "len_step": model._len_step, "model": model._model, "nD": model._n_diff, "nF": model._n_df, "nDrad": model._n_diff_radial, "guess": model._d0, "pbc": model._pbc, "num_frame": model._frame_num, "data": model._trans_mat, "direction": model._direction}
+        model_inp = {
+            "bin number": model._bin_num,
+            "bins": model._bins[:-1],
+            "diffusion unit": model._diff_unit,
+            "len_frame": model._dt,
+            "len_step": model._len_step,
+            "model": model._model,
+            "nD": model._n_diff,
+            "nF": model._n_df,
+            "nDrad": model._n_diff_radial,
+            "guess": model._d0,
+            "pbc": model._pbc,
+            "num_frame": model._frame_num,
+            "data": model._trans_mat,
+            "direction": model._direction,
+        }
 
         # Print that MC Calculation starts
         if not self._print_output:
@@ -128,25 +166,39 @@ class MC:
             print("...")
         else:
             print("\n")
-            print("--------------------------------------------------------------------------------")
-            print("--------------------------------MC Starts---------------------------------------")
-            print("--------------------------------------------------------------------------------\n")
+            print(
+                "--------------------------------------------------------------------------------"
+            )
+            print(
+                "--------------------------------MC "
+                "Starts---------------------------------------"
+            )
+            print(
+                "--------------------------------------------------------------------------------\n"
+            )
             print("MC Inputs")
 
             # Table for MC Inputs (set data structure)
             data = [self._nmc_eq, self._nmc, self._num_mc_update, self._print_freq]
-            df_input = pd.DataFrame(data, index=list(['MC step (Equilibrium)', 'MC step (Production)', 'movewidth update', 'print frequency']), columns=list(['Input']))
+            df_input = pd.DataFrame(
+                data,
+                index=[
+                    "MC step (Equilibrium)",
+                    "MC step (Production)",
+                    "movewidth update",
+                    "print frequency",
+                ],
+                columns=["Input"],
+            )
 
             # Table for MC Inputs
             print(df_input)
 
-
         # Get number of cores
-        n_proc = n_proc if n_proc and n_proc<=mp.cpu_count() else mp.cpu_count()
+        n_proc = n_proc if n_proc and n_proc <= mp.cpu_count() else mp.cpu_count()
 
         # List for step times per cpu
-        len_step_cpu = np.array_split(model._len_step,n_proc)
-
+        len_step_cpu = np.array_split(model._len_step, n_proc)
 
         # If is parallel is true, each lag time MC run is calculated on one CPU
         if is_parallel:
@@ -155,7 +207,10 @@ class MC:
                 return
 
             pool = context.Pool(processes=n_proc)
-            results = [pool.apply_async(self._run_helper, args=(model,list(step))) for step in len_step_cpu]
+            results = [
+                pool.apply_async(self._run_helper, args=(model, list(step)))
+                for step in len_step_cpu
+            ]
             pool.close()
             pool.join()
             output_para = [x.get() for x in results]
@@ -165,7 +220,7 @@ class MC:
 
             # Concatenate output
             output = output_para[0]
-            for out,len_step in zip(output_para[1:],len_step_cpu[1:]):
+            for out, len_step in zip(output_para[1:], len_step_cpu[1:], strict=False):
                 for step in len_step:
                     output["diff_profile"][step] = out["diff_profile"][step]
                     output["df_profile"][step] = out["df_profile"][step]
@@ -182,31 +237,75 @@ class MC:
         else:
             output = self._run_helper(model, model._len_step)
 
-
         # Print MC statistics
         if self._print_output:
-            print("--------------------------------------------------------------------------------")
-            print("--------------------------------MC Statistics-----------------------------------")
-            print("--------------------------------------------------------------------------------\n")
+            print(
+                "--------------------------------------------------------------------------------"
+            )
+            print(
+                "--------------------------------MC "
+                "Statistics-----------------------------------"
+            )
+            print(
+                "--------------------------------------------------------------------------------\n"
+            )
 
             # Set data structure fpr pandas table
-            data = [[str("%.4e" % output["fluc_df"][i]) for i in model._len_step], [str("%.4e" % output["fluc_diff"][i]) for i in model._len_step], [str("%.0f" % output["nacc_df"][i]) for i in model._len_step], [str("%.0f" % output["nacc_diff"][i]) for i in model._len_step], [str("%.2f" % (output["nacc_df"][i]*100/(self._nmc_eq+self._nmc))) for i in model._len_step], [str("%.2f" % (output["nacc_diff"][i]*100/(self._nmc_eq+self._nmc))) for i in model._len_step]]
+            data = [
+                [str("{:.4e}".format(output["fluc_df"][i])) for i in model._len_step],
+                [str("{:.4e}".format(output["fluc_diff"][i])) for i in model._len_step],
+                [str("{:.0f}".format(output["nacc_df"][i])) for i in model._len_step],
+                [str("{:.0f}".format(output["nacc_diff"][i])) for i in model._len_step],
+                [
+                    str(
+                        "%.2f"
+                        % (output["nacc_df"][i] * 100 / (self._nmc_eq + self._nmc))
+                    )
+                    for i in model._len_step
+                ],
+                [
+                    str(
+                        "%.2f"
+                        % (output["nacc_diff"][i] * 100 / (self._nmc_eq + self._nmc))
+                    )
+                    for i in model._len_step
+                ],
+            ]
 
             # Set options for pandas table
-            df = pd.DataFrame(data, index=list(['fluctuation df', 'fluctuation diff', 'acc df steps', 'acc diff steps', 'acc df steps (%)', 'acc diff steps (%)']), columns=list(model._len_step))
-            df = pd.DataFrame(df.rename_axis('Step Length', axis=1))
+            df = pd.DataFrame(
+                data,
+                index=[
+                    "fluctuation df",
+                    "fluctuation diff",
+                    "acc df steps",
+                    "acc diff steps",
+                    "acc df steps (%)",
+                    "acc diff steps (%)",
+                ],
+                columns=list(model._len_step),
+            )
+            df = pd.DataFrame(df.rename_axis("Step Length", axis=1))
 
             # Print pandas table for the MC statistics
             print(df)
-            print("--------------------------------------------------------------------------------\n\n")
+            print(
+                "--------------------------------------------------------------------------------\n\n"
+            )
 
         # Print MC Calculation is done
         print("MC Calculation Done.")
 
         # Collect inp and output data
-        results = {"inp": inp, "model": model_inp, model._system: model._sys_props, "output": output, "type": "mc"}
+        results = {
+            "inp": inp,
+            "model": model_inp,
+            model._system: model._sys_props,
+            "output": output,
+            "type": "mc",
+        }
 
-        utils.save(results,link_out)
+        utils.save(results, link_out)
 
         return
 
@@ -249,7 +348,8 @@ class MC:
             Dictionary containing all MC results
         """
 
-        # Initialize result lists (profiles, coefficients, fluctuation and accepted MC steps)
+        # Initialize result lists (profiles, coefficients, fluctuation and accepted MC
+        # steps)
         ## Diffusion
         list_diff_profile = {}
         list_diff_coeff = {}
@@ -264,14 +364,14 @@ class MC:
         df_fluc_per_bin = {}
         nacc_df_mean = {}
 
-        # Loop over the different step_length (lag times) (-> for every lag time a MC Calculation have to run)
+        # Loop over the different step_length (lag times) (-> for every lag time a MC
+        # Calculation have to run)
         for self._len_step in len_step:
             # Print that a new calculation with a new lag time starts
             lagtime_string = "Lagtime: " + str(self._len_step * model._dt) + " ps"
             if self._print_output:
                 print("\n")
-                print("# "+lagtime_string+"\n")
-
+                print("# " + lagtime_string + "\n")
 
             # Initialize Model for every MC Run
             model._init_model()
@@ -321,46 +421,106 @@ class MC:
 
                 # Calculate the fluctuation and start the production
                 if imc >= self._nmc_eq:
-
                     # Add all profiles
                     diff_profile_flk += copy.deepcopy(model._diff_bin)
                     df_profile_flk += copy.deepcopy(model._df_bin)
 
                     # Calculate the mean profile over all runs
-                    mean_diff_profile_flk = [diff_profile_flk[i] / ((imc-self._nmc_eq)+1) for i in range(model._bin_num)]
-                    mean_df_profile_flk = [df_profile_flk[i] / ((imc-self._nmc_eq)+1) for i in range(model._bin_num)]
+                    mean_diff_profile_flk = [
+                        diff_profile_flk[i] / ((imc - self._nmc_eq) + 1)
+                        for i in range(model._bin_num)
+                    ]
+                    mean_df_profile_flk = [
+                        df_profile_flk[i] / ((imc - self._nmc_eq) + 1)
+                        for i in range(model._bin_num)
+                    ]
 
-                    # Calculate the difference between the current profile and the mean of all profiles
-                    delta_diff = np.abs((model._diff_bin) - mean_diff_profile_flk)**2
-                    delta_df = np.abs((model._df_bin) - mean_df_profile_flk)**2
+                    # Calculate the difference between the current profile and the mean
+                    # of all profiles
+                    delta_diff = np.abs((model._diff_bin) - mean_diff_profile_flk) ** 2
+                    delta_df = np.abs((model._df_bin) - mean_df_profile_flk) ** 2
 
                     # Determine the fluctuation
-                    self._fluctuation_diff = np.sqrt((self._fluctuation_diff + np.mean(delta_diff))/(imc-self._nmc_eq+1))
-                    self._fluctuation_df = np.sqrt((self._fluctuation_df + np.mean(delta_df))/(imc-self._nmc_eq+1))
+                    self._fluctuation_diff = np.sqrt(
+                        (self._fluctuation_diff + np.mean(delta_diff))
+                        / (imc - self._nmc_eq + 1)
+                    )
+                    self._fluctuation_df = np.sqrt(
+                        (self._fluctuation_df + np.mean(delta_df))
+                        / (imc - self._nmc_eq + 1)
+                    )
 
+                    self._fluctuation_diff_bin = [
+                        np.sqrt(
+                            (self._fluctuation_diff_bin[i] + delta_diff[i])
+                            / (imc - self._nmc_eq + 1)
+                        )
+                        for i in range(model._bin_num)
+                    ]
+                    self._fluctuation_df_bin = [
+                        np.sqrt(
+                            (self._fluctuation_df_bin[i] + delta_df[i])
+                            / (imc - self._nmc_eq + 1)
+                        )
+                        for i in range(model._bin_num)
+                    ]
 
-                    self._fluctuation_diff_bin = [np.sqrt((self._fluctuation_diff_bin[i] + delta_diff[i])/(imc-self._nmc_eq+1)) for i in range(model._bin_num)]
-                    self._fluctuation_df_bin = [np.sqrt((self._fluctuation_df_bin[i] + delta_df[i])/(imc-self._nmc_eq+1)) for i in range(model._bin_num)]
-
-                    # Start to print the output after the Equilibrium phase and if _print_output is true
+                    # Start to print the output after the Equilibrium phase and if
+                    # _print_output is true
                     if imc == self._nmc_eq and self._print_output:
                         print("### Start production\n")
-                        print("--------------------------------------------------------------------------------")
-                        print("imc | accepted_df(%) | accepted_diff(%) | fluktuation_df | fluktuation_diff    |" )
-                        print("--------------------------------------------------------------------------------")
-                    if (imc % self._print_freq == 0) and imc > self._nmc_eq and self._print_output:
-                        sys.stdout.write(str(imc)+" "+ str("%.2f"%(self._nacc_df*100/(imc+1))) +" "+ str("%.2f"%(self._nacc_diff*100/(imc+1)))+" "+str("%.2e"%self._fluctuation_df) +" "+ str("%.2e"%self._fluctuation_diff) +"\r")
+                        print(
+                            "--------------------------------------------------------------------------------"
+                        )
+                        print(
+                            "imc | accepted_df(%) | accepted_diff(%) | fluktuation_df "
+                            "| fluktuation_diff    |"
+                        )
+                        print(
+                            "--------------------------------------------------------------------------------"
+                        )
+                    if (
+                        (imc % self._print_freq == 0)
+                        and imc > self._nmc_eq
+                        and self._print_output
+                    ):
+                        sys.stdout.write(
+                            str(imc)
+                            + " "
+                            + str("%.2f" % (self._nacc_df * 100 / (imc + 1)))
+                            + " "
+                            + str("%.2f" % (self._nacc_diff * 100 / (imc + 1)))
+                            + " "
+                            + str(f"{self._fluctuation_df:.2e}")
+                            + " "
+                            + str(f"{self._fluctuation_diff:.2e}")
+                            + "\r"
+                        )
                         sys.stdout.flush()
-                        if imc%2000==0:
-                            print(str(imc)+" "+ str("%.2f"%(self._nacc_df*100/(imc+1))) +" "+ str("%.2f"%(self._nacc_diff*100/(imc+1)))+" "+str("%.2e"%self._fluctuation_df) +" "+ str("%.2e"%self._fluctuation_diff))
+                        if imc % 2000 == 0:
+                            print(
+                                str(imc)
+                                + " "
+                                + str("%.2f" % (self._nacc_df * 100 / (imc + 1)))
+                                + " "
+                                + str("%.2f" % (self._nacc_diff * 100 / (imc + 1)))
+                                + " "
+                                + str(f"{self._fluctuation_df:.2e}")
+                                + " "
+                                + str(f"{self._fluctuation_diff:.2e}")
+                            )
 
             if self._print_output:
-                print("--------------------------------------------------------------------------------\n\n")
+                print(
+                    "--------------------------------------------------------------------------------\n\n"
+                )
 
             # Save the profiles over the bins for the current lag time in a list
             # copy.deepcopy(model._diff_bin) #mean_diff_profile_flk
             list_diff_profile[self._len_step] = mean_diff_profile_flk
-            list_df_profile[self._len_step] = mean_df_profile_flk  # copy.deepcopy(model._df_bin)
+            list_df_profile[self._len_step] = (
+                mean_df_profile_flk  # copy.deepcopy(model._df_bin)
+            )
 
             # Save the coefficients of the model for the current lag time in a list
             list_diff_coeff[self._len_step] = model._diff_coeff
@@ -373,21 +533,33 @@ class MC:
             # Mean over all lag times calculations
             nacc_df_mean[self._len_step] = copy.deepcopy(self._nacc_df)
             nacc_diff_mean[self._len_step] = copy.deepcopy(self._nacc_diff)
-            
+
             diff_fluc_per_bin[self._len_step] = self._fluctuation_diff_bin
             df_fluc_per_bin[self._len_step] = self._fluctuation_df_bin
 
         # Set output data
-        output = {"diff_profile": list_diff_profile, "df_profile": list_df_profile, "diff_coeff": list_diff_coeff,  "df_coeff": list_df_coeff, "nacc_df": nacc_df_mean, "nacc_diff": nacc_diff_mean, "fluc_df": list_df_fluc, "fluc_diff": list_diff_fluc,"fluc_diff_bin": diff_fluc_per_bin,"fluc_df_bin": df_fluc_per_bin,"list_diff_coeff": list_diff_coeff, "list_df_coeff":  list_df_coeff}
+        output = {
+            "diff_profile": list_diff_profile,
+            "df_profile": list_df_profile,
+            "diff_coeff": list_diff_coeff,
+            "df_coeff": list_df_coeff,
+            "nacc_df": nacc_df_mean,
+            "nacc_diff": nacc_diff_mean,
+            "fluc_df": list_df_fluc,
+            "fluc_diff": list_diff_fluc,
+            "fluc_diff_bin": diff_fluc_per_bin,
+            "fluc_df_bin": df_fluc_per_bin,
+            "list_diff_coeff": list_diff_coeff,
+            "list_df_coeff": list_df_coeff,
+        }
 
         return output
-
 
     ###########################
     # Helper functions for MC #
     ###########################
     def _init_stats(self, model):
-        """ This function sets the MC statistic counters to zero after every MC
+        """This function sets the MC statistic counters to zero after every MC
         run.
 
         Parameters
@@ -397,16 +569,16 @@ class MC:
         """
 
         # Number of accepted moves
-        self._nacc_df = 0          # Free energy
-        self._nacc_diff = 0        # Diffusion
+        self._nacc_df = 0  # Free energy
+        self._nacc_diff = 0  # Diffusion
 
         # Number of accepted moves between adjustments
-        self._nacc_df_update = 0          # Free energy
-        self._nacc_diff_update = 0        # Diffsuion
+        self._nacc_df_update = 0  # Free energy
+        self._nacc_diff_update = 0  # Diffsuion
 
         # Number accepted for different coefficient update
-        self._nacc_df_coeff = np.zeros(model._n_df, int)                   # Free energy
-        self._nacc_diff_coeff = np.zeros(model._n_diff, int)               # Diffusion
+        self._nacc_df_coeff = np.zeros(model._n_df, int)  # Free energy
+        self._nacc_diff_coeff = np.zeros(model._n_diff, int)  # Diffusion
 
     def _mcmove_diffusion(self, model):
         """This function does the MC move for the diffusion profile and adjust
@@ -464,7 +636,6 @@ class MC:
                 self._nacc_diff_coeff[idx] += 1
                 self._nacc_diff += 1
                 self._nacc_diff_update += 1
-
 
     ############
     # MC Moves #
@@ -531,7 +702,8 @@ class MC:
 
         .. math::
 
-            \\Delta_\\text{MC} = \\exp \\left ( 0.1 \\cdot \\frac{n_\\text{accept}}{n_\\text{MC,update}} \\right)
+            \\Delta_\\text{MC} = \\exp \\left ( 0.1 \\cdot
+            \\frac{n_\\text{accept}}{n_\\text{MC,update}} \\right)
 
         Parameters
         ----------
@@ -541,15 +713,17 @@ class MC:
 
         # If _num_mc_update>0 the move width update is on
         if self._num_mc_update > 0:
-
             # Update the move width
-            if (imc+1) % self._num_mc_update == 0:
-                self._delta_df *= np.exp(0.1 * (float(self._nacc_df_update) / self._num_mc_update - 0.3))
-                self._delta_diff *= np.exp(0.1 * (float(self._nacc_diff_update) / self._num_mc_update - 0.3))
+            if (imc + 1) % self._num_mc_update == 0:
+                self._delta_df *= np.exp(
+                    0.1 * (float(self._nacc_df_update) / self._num_mc_update - 0.3)
+                )
+                self._delta_diff *= np.exp(
+                    0.1 * (float(self._nacc_diff_update) / self._num_mc_update - 0.3)
+                )
 
                 self._nacc_df_update = 0
                 self._nacc_diff_update = 0
-
 
     ###############
     # Rate matrix #
@@ -564,11 +738,15 @@ class MC:
 
         .. math::
 
-            R_{i+1,i} = \\exp  \\underbrace{\\left( \\ln \\left( \\frac{D_{i+\\frac{1}{2}}}{\\Delta z^2}\\right) \\right)}_{\\mathrm{diff}_\\mathrm{bin}} - 0.5(\\beta(F(\\Delta z_{i+1})-F(\\Delta z_{i})
+            R_{i+1,i} = \\exp  \\underbrace{\\left( \\ln \\left(
+            \\frac{D_{i+\\frac{1}{2}}}{\\Delta z^2}\\right)
+            \\right)}_{\\mathrm{diff}_\\mathrm{bin}} - 0.5(\\beta(F(\\Delta
+            z_{i+1})-F(\\Delta z_{i})
 
         .. math::
 
-            R_{i,i+1} = \\exp \\left( \\ln \\left( \\frac{D_{i+\\frac{1}{2}}}{\\Delta z^2}\\right) \\right) + 0.5(\\beta(F(\\Delta z_{i+1})-F(\\Delta z_{i})
+            R_{i,i+1} = \\exp \\left( \\ln \\left( \\frac{D_{i+\\frac{1}{2}}}{\\Delta
+            z^2}\\right) \\right) + 0.5(\\beta(F(\\Delta z_{i+1})-F(\\Delta z_{i})
 
         with :math:`\\Delta z` as the bin width, :math:`D_{i+\\frac{1}{2}}`
         as the diffusion between to bins and :math:`F_i` as free energy in
@@ -593,11 +771,13 @@ class MC:
 
         .. math::
 
-            R_{1,N} = \\exp \\left( \\ln \\left( \\frac{D_{N+\\frac{1}{2}}}{\\Delta z^2}\\right) \\right) - 0.5(\\beta(F(\\Delta z_{1})-F(\\Delta z_{N}))
+            R_{1,N} = \\exp \\left( \\ln \\left( \\frac{D_{N+\\frac{1}{2}}}{\\Delta
+            z^2}\\right) \\right) - 0.5(\\beta(F(\\Delta z_{1})-F(\\Delta z_{N}))
 
         .. math::
 
-            R_{N,1} = \\exp \\left( \\ln \\left( \\frac{D_{N+\\frac{1}{2}}}{\\Delta z^2}\\right) \\right) + 0.5(\\beta(F(\\Delta z_{1})-F(\\Delta z_{N}))
+            R_{N,1} = \\exp \\left( \\ln \\left( \\frac{D_{N+\\frac{1}{2}}}{\\Delta
+            z^2}\\right) \\right) + 0.5(\\beta(F(\\Delta z_{1})-F(\\Delta z_{N}))
 
         Parameters
         ----------
@@ -618,29 +798,28 @@ class MC:
         rate = np.float64(np.zeros((bin_num, bin_num)))
 
         # Off-diagonal elements
-        delta_df_bin = df_bin[1:]-df_bin[:-1]
-        exp1 = diff_bin[:bin_num-1] - 0.5 * delta_df_bin
-        exp2 = diff_bin[:bin_num-1] + 0.5 * delta_df_bin
-        rate.ravel()[bin_num::bin_num+1] = np.exp(exp1)[:bin_num-1]
-        rate.ravel()[1::bin_num+1] = np.exp(exp2)[:bin_num-1]
+        delta_df_bin = df_bin[1:] - df_bin[:-1]
+        exp1 = diff_bin[: bin_num - 1] - 0.5 * delta_df_bin
+        exp2 = diff_bin[: bin_num - 1] + 0.5 * delta_df_bin
+        rate.ravel()[bin_num :: bin_num + 1] = np.exp(exp1)[: bin_num - 1]
+        rate.ravel()[1 :: bin_num + 1] = np.exp(exp2)[: bin_num - 1]
 
         # Corners and periodic boundary conditions
-        rate[0, -1] = np.exp(diff_bin[-1]-0.5*(df_bin[0]-df_bin[-1]))
-        rate[-1, 0] = np.exp(diff_bin[-1]-0.5*(df_bin[-1]-df_bin[0]))
-        rate[0, 0] = - rate[1, 0] - rate[-1, 0]
-        rate[-1, -1] = - rate[-2, -1] - rate[0, -1]
+        rate[0, -1] = np.exp(diff_bin[-1] - 0.5 * (df_bin[0] - df_bin[-1]))
+        rate[-1, 0] = np.exp(diff_bin[-1] - 0.5 * (df_bin[-1] - df_bin[0]))
+        rate[0, 0] = -rate[1, 0] - rate[-1, 0]
+        rate[-1, -1] = -rate[-2, -1] - rate[0, -1]
 
         # Diagonal elements
-        for i in range(1, bin_num-1):
-            rate[i, i] = - rate[i-1, i] - rate[i+1, i]
+        for i in range(1, bin_num - 1):
+            rate[i, i] = -rate[i - 1, i] - rate[i + 1, i]
 
         return rate
-
 
     ##############
     # Likelihood #
     ##############
-    def _log_likelihood_z(self, model,  temp=None):
+    def _log_likelihood_z(self, model, temp=None):
         """This function estimate the likelihood of the current free energy or
         diffusion profile over the bins in a simulation box. It is used to
         calculated the diffusion in z-direction over z-coordinate. This
@@ -648,14 +827,17 @@ class MC:
 
         .. math::
 
-            \\ln \\ L = \\sum_{j \\rightarrow i} \\ln \\left ( \\left[ \\left( e^{\\mathbf{R}\\Delta_{ij}t_{\\alpha}} \\right)_{ij}\\right]^{N_{ij}(\\Delta_{ij}t_{\\alpha})} \\right)
+            \\ln \\ L = \\sum_{j \\rightarrow i} \\ln \\left ( \\left[ \\left(
+            e^{\\mathbf{R}\\Delta_{ij}t_{\\alpha}}
+            \\right)_{ij}\\right]^{N_{ij}(\\Delta_{ij}t_{\\alpha})} \\right)
 
         with :math:`R` as the rate matrix from :func:`_init_rate_matrix_pbc`,
         :math:`\\Delta_{ij}t_{\\alpha}` as the current lag time and
         :math:`N_{ij}(\\Delta_{ij}t_{\\alpha})` as the transition matrix.
         The transition matrix contains the numbers of all observed transition
         :math:`j \\rightarrow i` at a given lag time in a simulated trajectory.
-        This matrix is sampled with the function :func:`poreana.sample.Sample.init_diffusion_mc` from
+        This matrix is sampled with the function
+        :func:`poreana.sample.Sample.init_diffusion_mc` from
         a simulated trajectory at the beginning and depends on the lag time.
 
         Parameters
@@ -671,24 +853,29 @@ class MC:
             Likelihood for the current profiles in a simulation box
         """
 
-        # Calculate the current rate matrix for a trajectory with periodic boundary condition
+        # Calculate the current rate matrix for a trajectory with periodic boundary
+        # condition
         if temp is None:
-            rate = self._init_rate_matrix_pbc(model._bin_num, model._diff_bin, model._df_bin)
+            rate = self._init_rate_matrix_pbc(
+                model._bin_num, model._diff_bin, model._df_bin
+            )
         else:
             if self._choice > 0.5:
-                rate = self._init_rate_matrix_pbc(model._bin_num,  temp, model._df_bin)
+                rate = self._init_rate_matrix_pbc(model._bin_num, temp, model._df_bin)
             else:
                 rate = self._init_rate_matrix_pbc(model._bin_num, model._diff_bin, temp)
 
-        # Calculate the current rate matrix for a trajectory with a reflected wall in z direction
+        # Calculate the current rate matrix for a trajectory with a reflected wall in z
+        # direction
         # elif not model._pbc:
         #     if temp is None:
-        #         rate = self.init_rate_matrix_nopbc(model._bin_num, model._diff_bin, model._df_bin)
+        # rate = self.init_rate_matrix_nopbc(model._bin_num, model._diff_bin,
+        # model._df_bin)
         #     else:
         #         if self._choice > 0.5:
-        #             rate = self.init_rate_matrix_nopbc(model._bin_num,  temp, model._df_bin)
+        # rate = self.init_rate_matrix_nopbc(model._bin_num,  temp, model._df_bin)
         #         else:
-        #             rate = self.init_rate_matrix_nopbc(model._bin_num, model._diff_bin, temp)
+        # rate = self.init_rate_matrix_nopbc(model._bin_num, model._diff_bin, temp)
 
         # Calculate the propagator
         propagator = sc.linalg.expm(self._len_step * model._dt * rate)

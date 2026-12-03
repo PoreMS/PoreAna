@@ -4,7 +4,6 @@
 """Here basic geometric functions are noted."""
 ################################################################################
 
-
 import math
 from operator import mul
 
@@ -86,7 +85,7 @@ def vector(pos_a, pos_b):
         return
 
     # Calculate vector
-    return [pos_b[i]-pos_a[i] for i in range(len(pos_a))]
+    return [pos_b[i] - pos_a[i] for i in range(len(pos_a))]
 
 
 def unit(vec):
@@ -110,7 +109,7 @@ def unit(vec):
     """
     vec_length = length(vec)
 
-    return [x/vec_length if not vec_length == 0 else x for x in vec]
+    return [x / vec_length if not vec_length == 0 else x for x in vec]
 
 
 def cross_product(vec_a, vec_b):
@@ -138,9 +137,9 @@ def cross_product(vec_a, vec_b):
         Cross product vector
     """
     vec = []
-    vec.append(vec_a[1]*vec_b[2]-vec_a[2]*vec_b[1])
-    vec.append(vec_a[2]*vec_b[0]-vec_a[0]*vec_b[2])
-    vec.append(vec_a[0]*vec_b[1]-vec_a[1]*vec_b[0])
+    vec.append(vec_a[1] * vec_b[2] - vec_a[2] * vec_b[1])
+    vec.append(vec_a[2] * vec_b[0] - vec_a[0] * vec_b[2])
+    vec.append(vec_a[0] * vec_b[1] - vec_a[1] * vec_b[0])
 
     return vec
 
@@ -178,7 +177,7 @@ def angle(vec_a, vec_b, is_deg=True):
 
     # Rounding can push the cosine of parallel vectors marginally outside
     # [-1, 1], which acos rejects, so clamp it to the valid domain
-    cos = dot/(math.sqrt(sq_a)*math.sqrt(sq_b))
+    cos = dot / (math.sqrt(sq_a) * math.sqrt(sq_b))
     angle = math.acos(max(-1.0, min(1.0, cos)))
 
-    return angle*180/math.pi if is_deg else angle
+    return angle * 180 / math.pi if is_deg else angle

@@ -26,12 +26,13 @@ def sample_output(change_to_tests_dir):
     is what makes the split into unit and integration tests worthwhile.
     """
     import porems as pms
+
     import poreana as pa
 
     folder = "output"
     pa.utils.mkdirp(folder)
-    pa.utils.mkdirp(folder+"/temp")
-    open(folder+"/temp.txt", "a").close()
+    pa.utils.mkdirp(folder + "/temp")
+    open(folder + "/temp.txt", "a").close()
 
     for filename in os.listdir(folder):
         file_path = os.path.join(folder, filename)
@@ -48,21 +49,29 @@ def sample_output(change_to_tests_dir):
     len_step_mc = [1, 2, 5, 10, 20, 30, 40, 50, 100, 200, 250, 300, 350]
 
     # Single core
-    sample = pa.Sample("data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol_B)
+    sample = pa.Sample(
+        "data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol_B
+    )
     sample.init_density("output/dens_cyl_s.obj")
     sample.init_gyration("output/gyr_cyl_s.obj")
     sample.init_angle("output/angle_cyl.obj", [0, 3])
     sample.sample(is_parallel=False)
 
-    sample = pa.Sample("data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol_B)
+    sample = pa.Sample(
+        "data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol_B
+    )
     sample.init_density("output/dens_cyl_s_const_a.obj", bin_const_A=True)
     sample.sample(is_parallel=False)
 
-    sample = pa.Sample("data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol_B)
+    sample = pa.Sample(
+        "data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol_B
+    )
     sample.init_diffusion_bin("output/diff_cyl_s.obj")
     sample.sample(is_parallel=False)
 
-    sample = pa.Sample("data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol_B)
+    sample = pa.Sample(
+        "data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol_B
+    )
     sample.init_density("output/dens_cyl_no_remove.obj", remove_pore_from_res=False)
     sample.sample(is_parallel=False)
 
@@ -76,22 +85,30 @@ def sample_output(change_to_tests_dir):
     sample.init_angle("output/angle_box.obj", [0, 4])
     sample.sample(shift=[0, 0, 3.3], is_parallel=False)
 
-    sample = pa.Sample("data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol_B)
+    sample = pa.Sample(
+        "data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol_B
+    )
     sample.init_diffusion_mc("output/diff_mc_cyl_s.obj", len_step=len_step_mc)
     sample.sample(is_parallel=False)
 
     sample = pa.Sample([6.00035, 6.00035, 19.09191], "data/traj_box.xtc", mol_H)
-    sample.init_diffusion_mc("output/diff_mc_box.obj", len_step=[1, 2, 5, 10, 20, 30, 40, 50])
+    sample.init_diffusion_mc(
+        "output/diff_mc_box.obj", len_step=[1, 2, 5, 10, 20, 30, 40, 50]
+    )
     sample.sample(shift=[0, 0, 3.3], is_parallel=False, is_pbc=True)
 
     # Parallel
-    sample = pa.Sample("data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol_B)
+    sample = pa.Sample(
+        "data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol_B
+    )
     sample.init_density("output/dens_cyl_p.obj")
     sample.init_gyration("output/gyr_cyl_p.obj")
     sample.init_diffusion_bin("output/diff_cyl_p.obj")
     sample.sample(is_parallel=True, is_pbc=False)
 
-    sample = pa.Sample("data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol_B)
+    sample = pa.Sample(
+        "data/pore_system_cylinder_new.yml", "data/traj_cylinder.xtc", mol_B
+    )
     sample.init_diffusion_mc("output/diff_mc_cyl_p.obj", len_step=len_step_mc)
     sample.sample(is_parallel=True, is_pbc=True, num_cores=6)
 
@@ -104,8 +121,14 @@ def sample_output(change_to_tests_dir):
 
     # len_frame is the md timestep and sample_step the md steps per written
     # frame, so a frame is 20 fs apart and the correlation window is 4 ps
-    vacf_inp = {"len_correration": 4e-12, "new_time_origin": 4e-13,
-                "sample_step": 20, "len_frame": 1e-15, "bin_num": 20, "direction": 2}
+    vacf_inp = {
+        "len_correration": 4e-12,
+        "new_time_origin": 4e-13,
+        "sample_step": 20,
+        "len_frame": 1e-15,
+        "bin_num": 20,
+        "direction": 2,
+    }
 
     sample = pa.Sample([], "data/traj_oxy.trr", mol_O)
     sample.init_diffusion_vacf("output/vacf_oxy.obj", **vacf_inp)
@@ -116,14 +139,18 @@ def sample_output(change_to_tests_dir):
     sample.sample(is_parallel=True, is_pbc=True)
 
     sample = pa.Sample([], "data/traj_oxy.trr", mol_O)
-    sample.init_diffusion_vacf("output/vacf_oxy_res.obj", sample_each_residue=True, **vacf_inp)
+    sample.init_diffusion_vacf(
+        "output/vacf_oxy_res.obj", sample_each_residue=True, **vacf_inp
+    )
     sample.sample(is_parallel=False, is_pbc=True)
 
     # The same trajectory seen as a pore system, with two synthetic geometries.
     # pore_oxy_enclosing.yml is a cylinder that spans the box and reaches around
     # its corners, sampled with entry=0, so nothing is masked away as wall or
     # reservoir and the z resolved run must reproduce the box run exactly.
-    sample = pa.Sample("data/pore_oxy_enclosing.yml", "data/traj_oxy.trr", mol_O, entry=0)
+    sample = pa.Sample(
+        "data/pore_oxy_enclosing.yml", "data/traj_oxy.trr", mol_O, entry=0
+    )
     sample.init_diffusion_vacf("output/vacf_pore_z.obj", **vacf_inp)
     sample.sample(is_parallel=False, is_pbc=True)
 
@@ -132,14 +159,22 @@ def sample_output(change_to_tests_dir):
     # by the distance to the pore axis and resolves the diffusion into radial,
     # tangential and axial; 8 bins keep enough molecules per bin to integrate.
     sample = pa.Sample("data/pore_oxy.yml", "data/traj_oxy.trr", mol_O)
-    sample.init_diffusion_vacf("output/vacf_pore_r.obj",
-                               **{**vacf_inp, "direction": "radial", "bin_num": 8})
+    sample.init_diffusion_vacf(
+        "output/vacf_pore_r.obj", **{**vacf_inp, "direction": "radial", "bin_num": 8}
+    )
     sample.sample(is_parallel=False, is_pbc=True)
 
     # Small MC output for the file_to_text and table tests. Neither asserts a
     # physical value, so the step counts only have to produce a loadable file.
     model = pa.CosineModel("output/diff_mc_cyl_s.obj", 6, 10)
     model._len_step = [10, 20, 40]
-    pa.MC().run(model, "output/mc_fixture.obj", nmc_eq=20, nmc=20, is_print=False, is_parallel=False)
+    pa.MC().run(
+        model,
+        "output/mc_fixture.obj",
+        nmc_eq=20,
+        nmc=20,
+        is_print=False,
+        is_parallel=False,
+    )
 
     return True

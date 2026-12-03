@@ -4,14 +4,21 @@
 """Analyse gyration radius in a pore."""
 ################################################################################
 
-
-import seaborn as sns
 import matplotlib.pyplot as plt
+import seaborn as sns
 
 import poreana.utils as utils
 
 
-def bins_plot(data_link_gyr, data_link_dens, intent="", pore_id = "shape_00", is_mean=False, is_norm=False, kwargs={}):
+def bins_plot(
+    data_link_gyr,
+    data_link_dens,
+    intent="",
+    pore_id="shape_00",
+    is_mean=False,
+    is_norm=False,
+    kwargs=None,
+):
     """This function plots the gyration radius. If an intent is
     given instead, only a plot-function will be called. Available
     options for ``intent`` are
@@ -31,7 +38,8 @@ def bins_plot(data_link_gyr, data_link_dens, intent="", pore_id = "shape_00", is
     intent : string, optional
         Intent for plotting
     pore_id : string, optional
-        If there is more than one shape in the structure, select the shape you want the results to be.
+        If there is more than one shape in the structure, select the shape you want the
+        results to be.
     is_mean : bool, optional
         True to plot mean values
     is_norm : bool, optional
@@ -45,6 +53,8 @@ def bins_plot(data_link_gyr, data_link_dens, intent="", pore_id = "shape_00", is
         Mean value of the radius of gyration inside and outside the pore in nm
     """
     # Load data
+    if kwargs is None:
+        kwargs = {}
     gyr = utils.load(data_link_gyr)
     dens = utils.load(data_link_dens)
 
@@ -58,16 +68,28 @@ def bins_plot(data_link_gyr, data_link_dens, intent="", pore_id = "shape_00", is
             if not val:
                 continue
             x_max = val[-1]
-            width[key] = [x/x_max for x in val]
+            width[key] = [x / x_max for x in val]
 
     areas = ["in", "ex"] if is_pore else ["ex"]
 
     # Divide gyration radius by density in bins
     gyration = {"ex": [], "in": []}
-    gyration["in"] = [gyr["data"][pore_id]["in"][i]/dens["data"][pore_id]["in"][i] if dens["data"][pore_id]["in"][i] else 0 for i in range(len(gyr["data"][pore_id]["in"]))] if is_pore else []
-    gyration["ex"] = [gyr["data"]["ex"][i]/dens["data"]["ex"][i] if dens["data"]["ex"][i] else 0 for i in range(len(gyr["data"]["ex"]))]
+    gyration["in"] = (
+        [
+            gyr["data"][pore_id]["in"][i] / dens["data"][pore_id]["in"][i]
+            if dens["data"][pore_id]["in"][i]
+            else 0
+            for i in range(len(gyr["data"][pore_id]["in"]))
+        ]
+        if is_pore
+        else []
+    )
+    gyration["ex"] = [
+        gyr["data"]["ex"][i] / dens["data"]["ex"][i] if dens["data"]["ex"][i] else 0
+        for i in range(len(gyr["data"]["ex"]))
+    ]
     # Calculate mean gyration radius
-    mean = {area: sum(gyration[area])/len(gyration[area]) for area in areas}
+    mean = {area: sum(gyration[area]) / len(gyration[area]) for area in areas}
 
     # Full plot
     if not intent:
@@ -99,7 +121,7 @@ def bins_plot(data_link_gyr, data_link_dens, intent="", pore_id = "shape_00", is
             print("Invalid intent. Check documentation for available options.")
             return
         if intent not in areas:
-            print("A box system has no pore interior. Only intent \"ex\" is available.")
+            print('A box system has no pore interior. Only intent "ex" is available.')
             return
 
         sns.lineplot(x=width[intent], y=gyration[intent], **kwargs)
