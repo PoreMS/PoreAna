@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+
 import poreana.utils as utils
 
 
@@ -10,40 +11,46 @@ class Model:
     Parameters
     ----------
     link : string
-        Data link to the hdf5, obj or yml data file from :func:`poreana.sample.Sample.init_diffusion_mc`
+        Data link to the obj or yml data file from
+        :func:`poreana.sample.Sample.init_diffusion_mc`
 
     """
 
     def __init__(self, link):
-        # Load hdf5 data file
+        # Load the sample data file
         sample = utils.load(link)
 
         inp = sample["inp"]
         # Read the inputs
-        self._bin_num = int(inp["bin_num"])               # number of bins z-direction
-        self._frame_num = int(inp["num_frame"])             # number of frames
-        self._len_step = inp["len_step"]                 # step length
-        self._dt = float(inp["len_frame"]) * 10**12             # frame length [ps]
-        self._bins = inp["bins"]                      # bins [nm]
+        self._bin_num = int(inp["bin_num"])  # number of bins z-direction
+        self._frame_num = int(inp["num_frame"])  # number of frames
+        self._len_step = inp["len_step"]  # step length
+        self._dt = float(inp["len_frame"]) * 10**12  # frame length [ps]
+        self._bins = inp["bins"]  # bins [nm]
         self._bin_width = self._bins[1] - self._bins[0]  # bin width [nm]
         self._direction = int(inp["direction"])
-        self._trans_mat= sample["data"]                # transition matrix
-        self._pbc = inp["is_pbc"]                    # pbc or nopbc
+        self._trans_mat = sample["data"]  # transition matrix
+        self._pbc = inp["is_pbc"]  # pbc or nopbc
         self._type = sample["type"]
 
         self._sys_props = {}
-        self._sys_props = {}
         if "pore" in sample:
             for pore_id in sample["pore"].keys():
-                if pore_id[:5]=="shape":
+                if pore_id[:5] == "shape":
                     self._sys_props[pore_id] = {}
                     self._sys_props[pore_id]["type"] = sample["pore"][pore_id]["type"]
                     self._sys_props[pore_id]["focal"] = sample["pore"][pore_id]["focal"]
-                    self._sys_props[pore_id]["diam"] = float(sample["pore"][pore_id]["diam"])
+                    self._sys_props[pore_id]["diam"] = float(
+                        sample["pore"][pore_id]["diam"]
+                    )
                     if self._sys_props[pore_id]["type"] == "CYLINDER":
-                        self._sys_props[pore_id]["diam"] = sample["pore"][pore_id]["diam"]
+                        self._sys_props[pore_id]["diam"] = sample["pore"][pore_id][
+                            "diam"
+                        ]
                     elif self._sys_props[pore_id]["type"] == "SLIT":
-                        self._sys_props[pore_id]["diam"] = sample["pore"][pore_id]["height"]
+                        self._sys_props[pore_id]["diam"] = sample["pore"][pore_id][
+                            "height"
+                        ]
             self._sys_props["box"] = {}
             self._sys_props["box"]["dimensions"] = sample["pore"]["box"]["dimensions"]
             self._sys_props["box"]["res"] = sample["pore"]["box"]["res"]
@@ -52,26 +59,25 @@ class Model:
             self._system = "box"
             self._sys_props["length"] = sample["box"]["length"]
 
-
         # Initialize units of diffusion and free energy unit
-        self._df_unit = 1.                                 # in kBT
-        self._diff_unit = np.log(self._bin_width**2 / 1.)  # in m^2/s
+        self._df_unit = 1.0  # in kBT
+        self._diff_unit = np.log(self._bin_width**2 / 1.0)  # in m^2/s
 
     def _init_profiles(self):
         """This function initializes the normal diffusion, radial diffusion and
         free energy profile over the bins.
         """
         # Initialize the diffusion and free energy profile
-        self._df_bin = np.float64(np.zeros(self._bin_num))    # in kBT
+        self._df_bin = np.float64(np.zeros(self._bin_num))  # in kBT
         self._diff_bin = np.float64(np.zeros(self._bin_num))  # in dz**2/dt
 
         # Initialize the diffusion profile
-        if type(self._d0) == float:
-            self._diff_bin += (np.log(self._d0) - self._diff_unit)
-        elif type(self._d0) == list:
+        if isinstance(self._d0, float):
+            self._diff_bin += np.log(self._d0) - self._diff_unit
+        elif isinstance(self._d0, list):
             for i in range(len(self._d0)):
                 self._diff_bin[i] = np.log(self._d0[i]) - self._diff_unit
-            print(self._diff_bin[i])                    
+
     def _calc_profile(self, coeff, basis):
         """This function calculates the diffusion and free energy profile over
         the bins. It is used to initialize the system at the beginning of the
@@ -91,7 +97,8 @@ class Model:
 
             F_i = \\sum_{k} a_{k} \\cdot \\mathrm{basis}_{\\text{D}}.
 
-        The diffusion is calculated between to bins on the bin border and the free energy
+        The diffusion is calculated between to bins on the bin border and the free
+        energy
         in the center of a bin.
         The basis is received by the create basis function for the selected model:
 
@@ -128,13 +135,15 @@ class CosineModel(Model):
 
     .. math::
 
-        \\ln \\left(D_{i+ \\frac{1}{2}}\\right)=a_{0}+\\sum_{k=1}^{n_b} a_{k} \\cdot \\cos \\left(\\frac{2\\pi ki}{n}\\right).
+        \\ln \\left(D_{i+ \\frac{1}{2}}\\right)=a_{0}+\\sum_{k=1}^{n_b} a_{k} \\cdot
+        \\cos \\left(\\frac{2\\pi ki}{n}\\right).
 
     Similarly, the free energy Fourier series can be written:
 
     .. math::
 
-        F_{i} = a_{0}+\\sum_{k=1}^{n_b} a_{k} \\cdot \\cos \\left(\\frac{2\\pi ki}{n} \\right),
+        F_{i} = a_{0}+\\sum_{k=1}^{n_b} a_{k} \\cdot \\cos \\left(\\frac{2\\pi ki}{n}
+        \\right),
 
     with the number of bins :math:`n`, the index of a bin :math:`i`,
     the coefficients :math:`a_{k}` of the Fourier series and :math:`k` as the
@@ -145,40 +154,54 @@ class CosineModel(Model):
     Parameters
     ----------
     data_link : string
-        Data link to the pickle data from :func:`poreana.sample.Sample.init_diffusion_mc`
+        Data link to the pickle data from
+        :func:`poreana.sample.Sample.init_diffusion_mc`
     n_diff : integer, optional
         Number of the Fourier coefficients for the diffusion profile
     n_df : integer, optional
         Number of the Fourier coefficients for the free energy profile
-    n_diff_radial : integer, optional
-        Number of the Fourier coefficients for the radial diffusion profile
-    d0 : double, optional
-        Initial guess of diffusion coefficient :math:`\\left( 10^{-9} \\frac{m^2}{s}\\right)`
+    d0 : double or list, optional
+        Initial guess of diffusion coefficient :math:`\\left( 10^{-9}
+        \\frac{m^2}{s}\\right)`.
+        A list holds one guess per bin and has to be combined with **coeff**
     is_print : bool, optional
         True to print output
+    coeff : list, optional
+        Fourier coefficients of the initial diffusion profile, one per
+        **n_diff**. Only used, and then required, if **d0** is a list
     """
 
-    def __init__(self, data_link, n_diff=6, n_df=10, n_diff_radial=6, d0=1.0, is_print=False, coeff = []):
+    def __init__(self, data_link, n_diff=6, n_df=10, d0=1.0, is_print=False):
 
         # Inherit the variables from Model class
-        super(CosineModel, self).__init__(data_link)
+        super().__init__(data_link)
 
         # Set the model type
         self._model = "CosineModel"
-        self._coeff = coeff
         self._n_df = n_df
         self._n_diff = n_diff
-        self._n_diff_radial = n_diff_radial
         self._print_output = is_print
-        print(type(d0))
-        if type(d0) == float:
-            self._d0 = d0 * (10**9)/(10**12)                # guess init profile [A^2/ps]
-        elif type(d0) == list:
-            self._d0 = [d * (10**9)/(10**12) for d in d0]
-            print(self._d0)
-        self._init_model()     # Initial model
+
+        # A single guess is cast to a plain float, so that the profile
+        # initialization recognizes it whichever numeric type was passed in
+        if isinstance(d0, (int, float, np.number)):
+            self._d0 = float(d0) * (10**9) / (10**12)  # guess init profile [A^2/ps]
+        elif isinstance(d0, list):
+            if len(d0) != self._bin_num:
+                raise ValueError(
+                    "A list of initial guesses for d0 has to be same length as number "
+                    "of bins."
+                )
+            self._d0 = [float(d) * (10**9) / (10**12) for d in d0]
+        else:
+            raise ValueError(
+                "Unsupported type for d0: "
+                + type(d0).__name__
+                + ". Use a number, or a list of numbers."
+            )
+        self._init_model()  # Initial model
         self._init_profiles()  # Initial Profiles
-        self._cosine_model()   # Set basis of Fourier series
+        self._cosine_model()  # Set basis of Fourier series
 
     def _init_model(self):
         """This function initializes the coefficient list for the Fourier series
@@ -187,17 +210,18 @@ class CosineModel(Model):
         """
 
         # Initialize the diffusion and free energy coefficient
-        self._df_coeff = np.float64(np.zeros(self._n_df))      # in dz**2/dt
+        self._df_coeff = np.float64(np.zeros(self._n_df))  # in dz**2/dt
         self._diff_coeff = np.float64(np.zeros(self._n_diff))  # in dz**2/dt
 
         # Set start diffusion profile
         self._diff_coeff = np.zeros((self._n_diff), float)
 
         # Initialize diffusion profile with the guess value [A^2/ps]
-        if type(self._d0) == float:
-            self._diff_coeff[0] += (np.log(self._d0) - self._diff_unit)
-        elif type(self._d0) == list:
+        if isinstance(self._d0, float):
+            self._diff_coeff[0] += np.log(self._d0) - self._diff_unit
+        elif isinstance(self._d0, list):
             self._diff_coeff = self._coeff
+
     def _cosine_model(self):
         """This function sets a Fourier Cosine Series Model for the MC Diffusion
         Calculation and determines the initialize profiles.
@@ -206,7 +230,7 @@ class CosineModel(Model):
         # Create basis (for the free energy)
         self._create_basis_center()
 
-        # Create basis (for the free energy)
+        # Create basis (for the diffusion)
         self._create_basis_border()
 
         # Update diffusion profile
@@ -216,20 +240,49 @@ class CosineModel(Model):
         self._df_bin = self._calc_profile(self._df_coeff, self._df_basis)
 
         # Print for console
-        if self._print_output == True:
-            print("--------------------------------------------------------------------------------")
-            print("-------------------------Initalize Cosine Model---------------------------------")
-            print("--------------------------------------------------------------------------------\n")
+        if self._print_output:
+            print(
+                "--------------------------------------------------------------------------------"
+            )
+            print(
+                "-------------------------Initalize Cosine "
+                "Model---------------------------------"
+            )
+            print(
+                "--------------------------------------------------------------------------------\n"
+            )
             print("Model Inputs")
 
             # Set data list for panda table
-            len_step_string = ', '.join(str(step) for step in self._len_step)
-            data = [str("%.f" % self._bin_num),  len_step_string, str("%.2e" % (self._dt * 10**(-12))), str("%.f" % self._n_diff),
-                    str("%.f" % self._n_df), self._model, self._pbc, str("%.2e" % (self._d0 * (10**(-18))/(10**(-12)))), self._system]
+            len_step_string = ", ".join(str(step) for step in self._len_step)
+            data = [
+                str(f"{self._bin_num:.0f}"),
+                len_step_string,
+                str("%.2e" % (self._dt * 10 ** (-12))),
+                str(f"{self._n_diff:.0f}"),
+                str(f"{self._n_df:.0f}"),
+                self._model,
+                self._pbc,
+                str("%.2e" % (self._d0 * (10 ** (-18)) / (10 ** (-12)))),
+                self._system,
+            ]
 
             # Set pandas table
-            df_model = pd.DataFrame(data, index=list(
-                ['Bin number', 'step length', 'frame length', 'nD', 'nF', 'model', 'pbc', 'guess diffusion (m2/s-1)', 'system']), columns=list(['Input']))
+            df_model = pd.DataFrame(
+                data,
+                index=[
+                    "Bin number",
+                    "step length",
+                    "frame length",
+                    "nD",
+                    "nF",
+                    "model",
+                    "pbc",
+                    "guess diffusion (m2/s-1)",
+                    "system",
+                ],
+                columns=["Input"],
+            )
 
             # Print panda table with model inputs
             print(df_model)
@@ -251,16 +304,17 @@ class CosineModel(Model):
         x = np.arange(self._bin_num)
 
         # Calculate basis for Fourier cosine series
-        basis_df = [np.cos(2 * k * np.pi * (x + 0.5) / self._bin_num) / (k + 1) for k in range(self._n_df)]                      # basis for the free energy profile
-        basis_diff_radial = [np.cos(2 * k * np.pi * (x + 0.5) / self._bin_num) / (k + 1) for k in range(self._n_diff_radial)]    # basis for the radial energy profile
+        basis_df = [
+            np.cos(2 * k * np.pi * (x + 0.5) / self._bin_num) / (k + 1)
+            for k in range(self._n_df)
+        ]  # basis for the free energy profile
 
         # Transpose basis (is now a bin_num x ncos Matrix)
         self._df_basis = np.array(basis_df).transpose()
-        self._diff_radial_basis = np.array(basis_diff_radial).transpose()
 
     def _create_basis_border(self):
         """This function creates the basis part in every bin of the Fourier
-        series for the diffusion :math:`\\ln \\ (D)`.
+        series for the diffusion :math:`\\ln{(D)}`.
         At the bin border the basis is calculated with
 
         .. math::
@@ -275,7 +329,10 @@ class CosineModel(Model):
         x = np.arange(self._bin_num)
 
         # Calculate basis for Fourier cosine series
-        basis = [np.cos(2 * k * np.pi * x / self._bin_num) / (k + 1) for k in range(self._n_diff)]
+        basis = [
+            np.cos(2 * k * np.pi * x / self._bin_num) / (k + 1)
+            for k in range(self._n_diff)
+        ]
 
         # Transpose basis (is now a bin_num x ncos Matrix)
         self._diff_basis = np.array(basis).transpose()
@@ -290,7 +347,8 @@ class StepModel(Model):
 
     .. math::
 
-        \\ln \\left(D_{i+\\frac{1}{2}}\\right) = a_{k} \\cdot \\mathrm{basis}_{\\mathrm{diff}}
+        \\ln \\left(D_{i+\\frac{1}{2}}\\right) = a_{k} \\cdot
+        \\mathrm{basis}_{\\mathrm{diff}}
 
     .. math::
 
@@ -307,35 +365,48 @@ class StepModel(Model):
     Parameters
     ----------
     data_link : string
-        Data link to the pickle data from :func:`poreana.sample.Sample.init_diffusion_mc`
+        Data link to the pickle data from
+        :func:`poreana.sample.Sample.init_diffusion_mc`
     n_diff : integer, optional
         Number of the Fourier coefficients for the diffusion profile
     n_df : integer, optional
         Number of the Fourier coefficients for the free energy profile
-    n_diff_radial : integer, optional
-        Number of the Fourier coefficients for the radial diffusion profile
     d0 : double, optional
-        Initial guess of diffusion coefficient :math:`\\left( 10^{-9} \\frac{m^2}{s}\\right)`
+        Initial guess of diffusion coefficient :math:`\\left( 10^{-9}
+        \\frac{m^2}{s}\\right)`
     is_print : bool, optional
         True to print output
     """
 
-    def __init__(self, data_link, n_diff=6, n_df=10, n_diff_radial=6, d0=1, is_print=False):
+    def __init__(self, data_link, n_diff=6, n_df=10, d0=1, is_print=False):
 
         # Inherit the variables from Model class
-        super(StepModel, self).__init__(data_link)
+        super().__init__(data_link)
 
         self._model = "Step Model"
 
         self._n_diff = n_diff
         self._n_df = n_df
-        self._n_diff_radial = n_diff_radial
         self._print_output = is_print
-        self._d0 = d0 * (10**9)/(10**12)
+        if isinstance(d0, (int, float, np.number)):
+            self._d0 = float(d0) * (10**9) / (10**12)  # guess init profile [A^2/ps]
+        elif isinstance(d0, list):
+            if len(d0) != self._bin_num:
+                raise ValueError(
+                    "A list of initial guesses for d0 has to be same length as number "
+                    "of bins."
+                )
+            self._d0 = [float(d) * (10**9) / (10**12) for d in d0]
+        else:
+            raise ValueError(
+                "Unsupported type for d0: "
+                + type(d0).__name__
+                + ". Use a number, or a list of numbers."
+            )
 
-        self._init_model()     # Initial model
+        self._init_model()  # Initial model
         self._init_profiles()  # Initial Profiles
-        self._step_model()     # Set basis of Step Model
+        self._step_model()  # Set basis of Step Model
 
     def _init_model(self):
         """This function initializes the coefficient list for the Step Model and
@@ -348,14 +419,14 @@ class StepModel(Model):
         self._diff_coeff = np.float64(np.zeros(self._n_diff))
 
         # Calculate dz
-        dx_df = self._bin_num / 2. / self._n_df
-        dx_diff = self._bin_num / 2. / self._n_diff
+        dx_df = self._bin_num / 2.0 / self._n_df
+        dx_diff = self._bin_num / 2.0 / self._n_diff
 
         self._df_x0 = np.arange(0, self._n_df * dx_df, dx_df)
         self._diff_x0 = np.arange(0, self._n_diff * dx_diff, dx_diff)
 
         # Initialize diffusion profile with the guess value [A^2/ps]
-        self._diff_coeff[0] += (np.log(self._d0) - self._diff_unit)
+        self._diff_coeff[0] += np.log(self._d0) - self._diff_unit
 
     def _step_model(self):
         """This function set a Step Model for the MC Diffusion Calculation and
@@ -375,21 +446,50 @@ class StepModel(Model):
         self._df_bin = self._calc_profile(self._df_coeff, self._df_basis)
 
         # Print for console
-        if self._print_output == True:
+        if self._print_output:
             print("\n")
-            print("--------------------------------------------------------------------------------")
-            print("-------------------------Initalize Step Model-----------------------------------")
-            print("--------------------------------------------------------------------------------\n")
+            print(
+                "--------------------------------------------------------------------------------"
+            )
+            print(
+                "-------------------------Initalize Step "
+                "Model-----------------------------------"
+            )
+            print(
+                "--------------------------------------------------------------------------------\n"
+            )
             print("Model Inputs")
 
             # Set data list for panda table
-            len_step_string = ', '.join(str(step) for step in self._len_step)
-            data = [str("%.f" % self._bin_num),  len_step_string, str("%.2e" % (self._dt * 10**(-12))), str("%.f" % self._n_diff),
-                    str("%.f" % self._n_df), self._model, self._pbc, str("%.2e" % (self._d0 * (10**(-18))/(10**(-12)))), self._system]
+            len_step_string = ", ".join(str(step) for step in self._len_step)
+            data = [
+                str(f"{self._bin_num:.0f}"),
+                len_step_string,
+                str("%.2e" % (self._dt * 10 ** (-12))),
+                str(f"{self._n_diff:.0f}"),
+                str(f"{self._n_df:.0f}"),
+                self._model,
+                self._pbc,
+                str("%.2e" % (self._d0 * (10 ** (-18)) / (10 ** (-12)))),
+                self._system,
+            ]
 
             # Set pandas table
-            df_model = pd.DataFrame(data, index=list(
-                ['Bin number', 'step length', 'frame length', 'nD', 'nF', 'model', 'pbc', 'guess diffusion (m2/s-1)','system']), columns=list(['Input']))
+            df_model = pd.DataFrame(
+                data,
+                index=[
+                    "Bin number",
+                    "step length",
+                    "frame length",
+                    "nD",
+                    "nF",
+                    "model",
+                    "pbc",
+                    "guess diffusion (m2/s-1)",
+                    "system",
+                ],
+                columns=["Input"],
+            )
 
             # Print panda table with model inputs
             print(df_model)
@@ -400,16 +500,18 @@ class StepModel(Model):
         for the free energy and the radial diffusion profile. The following
         explanation is for the free energy profile. For the radial diffusion
         profile the number of free energy coefficients :math:`n_{\\mathrm{df}}` has to
-        exchange with :math:`n_{\\mathrm{diff\_radial}}`. The Dimension of the basis matrix
+        exchange with :math:`n_{\\mathrm{diff\\_radial}}`. The Dimension of the basis
+        matrix
         is :math:`n_{\\mathrm{bin}} \\times n_{\\mathrm{df}}`. For a bin the
         basis is calculated with
 
         .. math::
 
             \\mathrm{basis} = \\begin{cases}
-                            1 & (\\mathrm{bin}+0.5)\\geq \\Delta x\ \\& \ (\\mathrm{bin}+0.5)\\leq n_{\\mathrm{bin}}-\\Delta x \\\\
-                            0 & \\mathrm{else}                                 \\
-                    \\end{cases}
+                1 & (\\mathrm{bin}+0.5)\\geq \\Delta x\\; \\& \\;
+                (\\mathrm{bin}+0.5)\\leq n_{\\mathrm{bin}}-\\Delta x \\\\
+                0 & \\mathrm{else}
+            \\end{cases}
 
         hereby is :math:`\\mathrm{bin} = [0,...,n_{bin}]` with
         :math:`n_{\\mathrm{bin}}` as the number of the bins. The variable
@@ -417,13 +519,16 @@ class StepModel(Model):
 
         .. math::
 
-            \\Delta x = \\left [ 0,i \\cdot \\frac{n_{\\mathrm{bin}}}{n_{\\mathrm{df}} \\cdot 2},\\frac{n_{\\mathrm{bin}}}{2} \\right ]
+            \\Delta x = \\left [ 0,i \\cdot \\frac{n_{\\mathrm{bin}}}{n_{\\mathrm{df}}
+            \\cdot 2},\\frac{n_{\\mathrm{bin}}}{2} \\right ]
 
         with :math:`i = [1,...,n_{\\mathrm{df}}-1]`.
         """
         # Calculated the basis in the center of a bin
-        x = np.arange(self._bin_num)+0.5
-        basis = [np.where((x >= i) & (x <= self._bin_num-i), 1., 0.) for i in self._df_x0]
+        x = np.arange(self._bin_num) + 0.5
+        basis = [
+            np.where((x >= i) & (x <= self._bin_num - i), 1.0, 0.0) for i in self._df_x0
+        ]
 
         # Transpose basis (is now a bin_num x ncos Matrix)
         self._df_basis = np.array(basis).transpose()
@@ -437,9 +542,10 @@ class StepModel(Model):
         .. math::
 
             \\mathrm{basis} = \\begin{cases}
-                            1 & (\\mathrm{bin}+1)\\geq \\Delta x\ \\& \ (\\mathrm{bin}+1)\\leq n_{\\mathrm{bin}}-\\Delta x \\\\
-                            0 &  \\mathrm{else}                                 \\
-                    \\end{cases}
+                1 & (\\mathrm{bin}+1)\\geq \\Delta x\\ \\& \\ (\\mathrm{bin}+1)\\leq
+                n_{\\mathrm{bin}}-\\Delta x \\\\
+                0 & \\mathrm{else}
+            \\end{cases}
 
         hereby is :math:`bin = [0,...,n_{\\mathrm{bin}}]` with
         :math:`n_{\\mathrm{bin}}` as the number of the bins. The variable
@@ -447,13 +553,17 @@ class StepModel(Model):
 
         .. math::
 
-            \\Delta x = \\left [ 0,i \\cdot \\frac{n_{\\mathrm{bin}}}{n_{\\mathrm{diff}} \\cdot 2},\\frac{n_{\\mathrm{bin}}}{2} \\right ]
+            \\Delta x = \\left [ 0,i \\cdot \\frac{n_{\\mathrm{bin}}}{n_{\\mathrm{diff}}
+            \\cdot 2},\\frac{n_{\\mathrm{bin}}}{2} \\right ]
 
         with :math:`i = [1,...,n_{\\mathrm{diff}}-1]`.
         """
         # Calculated the basis in the border of a bin
         x = np.arange(self._bin_num)
-        basis = [np.where((x >= i) & (x <= self._bin_num-i), 1., 0.) for i in self._diff_x0]
+        basis = [
+            np.where((x >= i) & (x <= self._bin_num - i), 1.0, 0.0)
+            for i in self._diff_x0
+        ]
 
         # Transpose basis (is now a bin_num x ncos Matrix)
         self._diff_basis = np.array(basis).transpose()
