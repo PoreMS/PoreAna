@@ -16,7 +16,7 @@ maintainers = [
 ]
 description = "Pore system analysis tool."
 readme = "README.md"
-license = "GPL-3.0-only"
+license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
 keywords = [
     "pore",

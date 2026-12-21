@@ -41,6 +41,8 @@ planned as 0.3.0, which was never published.
 - The test suite moved from unittest to pytest with more and better tests.
 - **Breaking:** Python 3.12 or newer is required (before: 3.5).
 - The code base is formatted with `ruff format` and passes `ruff check`.
+- The licence is declared as `GPL-3.0-or-later` (SPDX), as in PoreMS and
+  PoreSim; the licence text is unchanged.
 
 ### Fixed
 

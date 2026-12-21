@@ -4,7 +4,7 @@ title: "PoreAna"
 type: software
 version: 1.0.0
 date-released: 2026-12-22
-license: GPL-3.0-only
+license: GPL-3.0-or-later
 repository-code: "https://github.com/PoreMS/PoreAna"
 url: "https://porems.github.io/PoreAna/"
 doi: "10.5281/zenodo.4588856"
