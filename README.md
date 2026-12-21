@@ -1,4 +1,4 @@
-![PoreAna](docs/source/_static/logo_text_sub.svg)
+![PoreAna](https://raw.githubusercontent.com/PoreMS/PoreAna/main/docs/source/_static/logo_text_sub.svg)
 
 ---
 
@@ -36,7 +36,7 @@ stored in object files for repeated evaluation. Features include:
 
 <!-- start installation -->
 
-PoreAna targets Python 3.12 or 3.13
+PoreAna targets Python 3.12 or 3.13.
 
 ```bash
 python -m pip install poreana
@@ -60,6 +60,7 @@ on
 - [Density analysis](https://porems.github.io/PoreAna/density.html)
 - [Diffusion, bin method](https://porems.github.io/PoreAna/diffusion_bin.html)
 - [Diffusion, Monte-Carlo method](https://porems.github.io/PoreAna/diffusion_mc.html)
+- [Diffusion, VACF method](https://porems.github.io/PoreAna/diffusion_vacf.html)
 - [Adsorption, radius of gyration and angle](https://porems.github.io/PoreAna/further_props.html)
 - [API reference](https://porems.github.io/PoreAna/api.html)
 
@@ -71,6 +72,7 @@ reproducible bugs you encounter to the
 [issue tracker](https://github.com/PoreMS/PoreAna/issues).
 
 The project uses [uv](https://docs.astral.sh/uv/) for environment and dependency
+management:
 
 ```bash
 uv sync --group dev          # create the environment with the test tools
