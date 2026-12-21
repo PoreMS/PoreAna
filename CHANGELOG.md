@@ -8,8 +8,14 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-22
+
+First release from the PoreMS GitHub organisation. It includes the changes
+planned as 0.3.0, which was never published.
+
 ### Added
 
+- Sampling can be stopped at a specific frame (`Sample(frame_end=...)`).
 - `pyproject.toml` with build system and dependencies.
 - `CITATION.cff` which drives GitHub's "Cite this repository" button.
 - Local diffusion analysis based on the velocity autocorrelation function.
@@ -17,19 +23,24 @@ and this project adheres to
   cylindrical pore, in radial, axial and tangential direction;
   `diffusion.plot_correlation_per_bin`, `diffusion.diffusion_per_bin` and
   `diffusion.integrate_bin_diffusion_vacf` evaluate the sampled file.
+- GitHub Actions: `ci.yml` (ruff, tests on Python 3.12 and 3.13 with
+  coverage, package build), `docs.yml` (Sphinx, deployed to GitHub Pages),
+  `security.yml` (pip-audit), `codeql.yml`, and Dependabot updates.
 
 ### Changed
 
 - Documentation sources moved from `docsrc/` to `docs/source/`, Bootstrap theme
-  to furo, and converted from `.rst` to MyST `.md`
+  to furo, and converted from `.rst` to MyST `.md`.
 - The sampling loop now evaluates whole frames with numpy masks instead of
   iterating over single atoms.
 - **Breaking:** `Sample.sample` renamed its `np` argument to `num_cores` and
   `MC.run` takes `n_proc` instead of `np`.
 - **Breaking:** parallel routines start their workers with `forkserver` on POSIX and
   `spawn` on Windows instead of `fork`. Therefore, a script that runs a parallel
-  should be guarded with `if __name__ == "__main__":`.
+  routine should be guarded with `if __name__ == "__main__":`.
 - The test suite moved from unittest to pytest with more and better tests.
+- **Breaking:** Python 3.12 or newer is required (before: 3.5).
+- The code base is formatted with `ruff format` and passes `ruff check`.
 
 ### Fixed
 
@@ -42,17 +53,7 @@ and this project adheres to
   `docsrc/requirements.txt`, `docsrc/html.sh` and `tests/venv.txt`.
 - **Breaking:** hdf5 is no longer supported.
 - **Breaking:** `tables.mc_statistics` and `tables.mc_lag_time`, which nothing used.
-- **Breaking:** `MC.run(do_radial=...)` with unfinished radial diffusion code
-
-## [0.3.0] - 2025-10-23
-
-### Added
-
-- Sampling can now be stopped at a specific frame.
-
-### Changed
-
-- New version due to a change of GitHub organisation.
+- **Breaking:** `MC.run(do_radial=...)` with unfinished radial diffusion code.
 
 ## [0.2.3] - 2024-11-08
 
@@ -96,6 +97,8 @@ and this project adheres to
 - Complete restructuring and reprogramming of the code for easier expansion
   and testing.
 
+[Unreleased]: https://github.com/PoreMS/PoreAna/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/PoreMS/PoreAna/releases/tag/v1.0.0
 [0.2.3]: https://pypi.org/project/PoreAna/0.2.3/
 [0.2.2]: https://pypi.org/project/PoreAna/0.2.2/
 [0.2.1]: https://pypi.org/project/PoreAna/0.2.1/

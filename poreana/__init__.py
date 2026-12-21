@@ -11,7 +11,7 @@ from poreana.mc import MC
 from poreana.model import CosineModel, Model, StepModel
 from poreana.sample import Sample
 
-__version__ = "0.3.0"
+__version__ = "1.0.0"
 
 
 __all__ = [
