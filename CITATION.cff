@@ -7,6 +7,7 @@ date-released: 2026-12-26
 license: GPL-3.0-or-later
 repository-code: "https://github.com/PoreMS/PoreAna"
 url: "https://porems.github.io/PoreAna/"
+doi: "10.5281/zenodo.25665556"
 abstract: "Pore system analysis tool for molecular dynamics trajectories of nanoporous and bulk systems, providing density, diffusion, free energy, gyration and orientation angle profiles."
 keywords:
   - pore

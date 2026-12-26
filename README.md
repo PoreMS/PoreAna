@@ -7,6 +7,7 @@
 [![Docs](https://img.shields.io/github/actions/workflow/status/PoreMS/PoreAna/docs.yml?branch=main&label=docs)](https://porems.github.io/PoreAna/)
 [![CodeQL](https://img.shields.io/github/actions/workflow/status/PoreMS/PoreAna/codeql.yml?branch=main&label=CodeQL)](https://github.com/PoreMS/PoreAna/actions/workflows/codeql.yml)
 [![codecov](https://img.shields.io/codecov/c/github/PoreMS/PoreAna?label=coverage)](https://codecov.io/gh/PoreMS/PoreAna)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25665556.svg)](https://doi.org/10.5281/zenodo.25665556)
 [![Python](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org/)
 [![License: GPLv3](https://img.shields.io/github/license/PoreMS/PoreAna)](LICENSE)
 
@@ -90,7 +91,9 @@ uv run sphinx-build -b html docs/source docs/build
 ## Citation
 
 If you use PoreAna in your research, please cite it using the metadata in
-[`CITATION.cff`](CITATION.cff) (GitHub's "Cite this repository" button).
+[`CITATION.cff`](CITATION.cff) (GitHub's "Cite this repository" button) together
+with the corresponding [Zenodo DOI](https://doi.org/10.5281/zenodo.25665556) of the version you
+used.
 
 ## License
 
