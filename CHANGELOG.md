@@ -8,7 +8,7 @@ and this project adheres to
 
 ## [Unreleased]
 
-## [1.0.0] - 2026-12-22
+## [1.0.0] - 2026-12-26
 
 First release from the PoreMS GitHub organisation. It includes the changes
 planned as 0.3.0, which was never published.
