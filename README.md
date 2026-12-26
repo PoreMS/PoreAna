@@ -2,7 +2,7 @@
 
 ---
 
-[![PyPI Version](https://img.shields.io/pypi/v/poreana?label=PyPI)](https://pypi.org/project/PoreAna/)
+[![PyPI Version](https://img.shields.io/pypi/v/poreana?label=PyPI&cacheSeconds=3600)](https://pypi.org/project/PoreAna/)
 [![CI](https://img.shields.io/github/actions/workflow/status/PoreMS/PoreAna/ci.yml?branch=main&label=CI)](https://github.com/PoreMS/PoreAna/actions/workflows/ci.yml)
 [![Docs](https://img.shields.io/github/actions/workflow/status/PoreMS/PoreAna/docs.yml?branch=main&label=docs)](https://porems.github.io/PoreAna/)
 [![CodeQL](https://img.shields.io/github/actions/workflow/status/PoreMS/PoreAna/codeql.yml?branch=main&label=CodeQL)](https://github.com/PoreMS/PoreAna/actions/workflows/codeql.yml)
